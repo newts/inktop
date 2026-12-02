@@ -1,0 +1,271 @@
+# -*- coding: utf-8 -*-
+"""
+inktop_case.FCMacro  --  builds the Inktop case + full assembly in FreeCAD (0.21 / 1.0).
+
+    Macro > Macros... > (point at this folder) > inktop_case.FCMacro > Execute
+    or headless:  freecadcmd inktop_case.FCMacro
+
+All dimensions come from inktop_layout.py (same folder).  Change PARAMS there,
+or put overrides in OVERRIDES below, then re-run: the 'inktop' document is
+rebuilt from scratch every time.
+
+Outputs (./out/):
+  case_bottom.step/.stl   printed bottom case
+  case_top.step/.stl      printed lid shell (the 'top')
+  lid_bezel.step          FR4 front bezel that traps the panel (laser: out/bezel_FR4.dxf)
+  deck_plate.step         FR4 deck (laser: out/deck_plate_full.dxf)
+  inktop_assembly.step    everything incl. the imported boards -> drop into Onshape
+  ../inktop_case.FCStd    the FreeCAD document
+"""
+import os, sys, importlib
+
+import FreeCAD as App
+import Part
+
+# ------------------------------------------------------------------ settings
+OVERRIDES = dict(
+    # detour_mode='rear_strip',
+    # lid_angle=110,
+)
+IMPORT_STEPS = True        # bring in the board/panel STEP files
+IMPORT_HEAVY = True        # mega_adapter_with_fpc.step is 45 MB -- slow
+EXPORT = True
+
+try:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    HERE = '/home/jv/Nextcloud/Documents/cyber/inktop/claude/case'
+STEP_DIR = os.path.normpath(os.path.join(HERE, '..', 'steps'))
+OUT = os.path.join(HERE, 'out')
+sys.path.insert(0, HERE)
+import inktop_layout as IL
+importlib.reload(IL)
+
+L = IL.compute(**OVERRIDES)
+P = L['P']
+V = App.Vector
+log = App.Console.PrintMessage
+warn = App.Console.PrintWarning
+log('Inktop: ' + IL.describe(L) + '\n')
+
+# ------------------------------------------------------------------ document
+if 'inktop' in App.listDocuments():
+    App.closeDocument('inktop')
+doc = App.newDocument('inktop')
+
+
+def box(x0, y0, z0, x1, y1, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def cyl(x, y, z0, z1, r):
+    return Part.makeCylinder(r, z1 - z0, V(x, y, z0))
+
+
+def feature(name, shape, color=None, transp=0, container=None):
+    o = doc.addObject('Part::Feature', name)
+    o.Shape = shape
+    if App.GuiUp and color:
+        o.ViewObject.ShapeColor = color
+        o.ViewObject.Transparency = transp
+    if container is not None:
+        container.addObject(o)
+    return o
+
+
+def rot(place):
+    if place.get('panel'):
+        return App.Rotation(V(*IL.PANEL_ROT[0]), IL.PANEL_ROT[1])
+    return App.Rotation(V(0, 0, 1), place.get('rz', 0.0))
+
+
+def import_step(key, label, place, container, color=None, heavy=False):
+    if not IMPORT_STEPS or (heavy and not IMPORT_HEAVY):
+        return None
+    path = os.path.join(STEP_DIR, IL.PARTS[key]['file'])
+    if not os.path.exists(path):
+        warn('missing %s\n' % path)
+        return None
+    log('  importing %s ...\n' % os.path.basename(path))
+    shp = Part.read(path)
+    o = feature(label, shp, color, 0, container)
+    o.Placement = App.Placement(V(*place['t']), rot(place))
+    return o
+
+
+def boss_solid(b):
+    r = b['od'] / 2
+    z0 = b['z0'] - 0.5                      # sink into the floor so the fuse is clean
+    if b['kind'] == 'kb_plate':
+        y0, y1 = sorted(b['col_y'])
+        s = box(b['x'] - r, y0, z0, b['x'] + r, y1, b['cap0']).fuse(cyl(b['x'], b['y'], b['cap0'], b['z1'], r))
+    else:
+        s = cyl(b['x'], b['y'], z0, b['z1'], r)
+    if 'clip_ymin' in b:
+        s = s.common(box(b['x'] - r - 1, b['clip_ymin'], z0 - 1, b['x'] + r + 1, b['y'] + r + 1, b['z1'] + 1))
+    return s
+
+
+def boss_holes(b, top=True):
+    """heat-set insert pocket + screw relief.  top=True: insert melted in from z1 (bottom-case bosses)."""
+    if not b.get('thread'):
+        return []
+    dia, depth = IL.insert(P, b['thread'])
+    rel = P['relief_m25'] if b['thread'] == 'M2.5' else P['relief_m2']
+    if top:
+        z = b['z1']
+        return [cyl(b['x'], b['y'], z - depth, z + 0.2, dia / 2),
+                cyl(b['x'], b['y'], z - depth - P['relief_depth'], z, rel / 2)]
+    z = b['z0']
+    return [cyl(b['x'], b['y'], z - 0.2, z + depth, dia / 2),
+            cyl(b['x'], b['y'], z, z + depth + P['relief_depth'], rel / 2)]
+
+
+W, F = P['wall'], P['floor_t']
+cx, cy, ly, bh = L['case_x'], L['case_y'], L['lid_y'], L['base_h']
+
+# ================================================================== BOTTOM CASE
+bottom = doc.addObject('App::Part', 'Bottom')
+shell = box(0, 0, 0, cx, cy, bh).cut(box(W, W, F, cx - W, cy - W, bh + 1))
+solids = [boss_solid(b) for b in L['bosses']]
+base = shell.fuse(solids)
+cuts = []
+for b in L['bosses']:
+    cuts += boss_holes(b, top=True)
+pl = L['plug']
+cuts.append(Part.makeCylinder(pl['d'] / 2, W + 2, V(pl['x'], cy - W - 1, pl['z']), V(0, 1, 0)))
+H = L['hinge']
+ay, az = L['hinge_axis']
+
+
+def cylx(r, x0, x1):
+    return Part.makeCylinder(r, x1 - x0, V(x0, ay, az), V(1, 0, 0))
+
+
+pin_cuts = []
+if H:
+    hr, rc, ys, zb = H['r'], H['rc'], H['ys'], H['z_bar']
+    # strip at the back: drop the base to the hinge bar, keep a clearance channel for the lid
+    base = base.cut(box(-1, ys, zb, cx + 1, cy + 1, bh + 1))
+    hadd = [box(0, ys, zb, cx, cy, az).cut(cylx(rc, -1, cx + 1)),          # hinge bar with channel
+            box(W, ys, zb - W, cx - W, cy - W, zb + 0.01).cut(cylx(rc, -1, cx + 1))]   # shelf under the channel
+    for x0, x1 in H['base_k']:
+        hadd += [cylx(hr, x0, x1), box(x0, ay - hr, zb, x1, cy, az)]         # knuckle + web into the bar
+    base = base.fuse(hadd)
+    pd, (cbd, cbt) = P['hinge_pin_d'], P['hinge_cbore']
+    for x0, x1, outer in H['pins']:
+        pin_cuts.append(cylx(pd / 2, x0 - 1, x1 + 1))
+        pin_cuts.append(cylx(cbd / 2, -1, cbt) if outer == 0 else cylx(cbd / 2, cx - cbt, cx + 1))
+base = base.cut(cuts + pin_cuts).removeSplitter()
+case_bottom = feature('case_bottom', base, (0.85, 0.85, 0.80), 0, bottom)
+
+# deck plate (FR4)
+d = L['deck']
+r = d['rect']
+deck = box(r[0], r[1], d['z0'], r[2], r[3], d['z1'])
+dc = [cyl(x, y, d['z0'] - 1, d['z1'] + 1, P['relief_m25'] / 2) for (x, y) in d['posts']]
+dc += [cyl(x, y, d['z0'] - 1, d['z1'] + 1, P['relief_m2'] / 2) for (x, y) in L['detour_holes']]
+if d.get('slot'):
+    s = d['slot']
+    dc.append(box(s[0], s[1], d['z0'] - 1, s[2], s[3], d['z1'] + 1))
+if d.get('kb_cut'):
+    k = d['kb_cut']
+    dc.append(box(k[0], k[1], d['z0'] - 1, k[2], k[3], d['z1'] + 1))
+    for e in d.get('ear_cuts', []):   # notches for the keyboard PCB ears
+        dc.append(box(e[0], e[1], d['z0'] - 1, e[2], e[3], d['z1'] + 1))
+    rr = P['relief_m25'] / 2
+    for (x, y) in d['kb_holes']:      # plate screws: hole (becomes a U-notch where it meets the cut-out)
+        dc.append(cyl(x, y, d['z0'] - 1, d['z1'] + 1, rr))
+        y_edge = k[3] if y > 0.5 * (k[1] + k[3]) else k[1]
+        dc.append(box(x - rr, min(y, y_edge), d['z0'] - 1, x + rr, max(y, y_edge), d['z1'] + 1))
+deck = deck.cut(dc)
+deck_plate = feature('deck_plate_FR4', deck, (0.55, 0.45, 0.20), 0, bottom)
+
+# bought hardware (spacers, nuts) -- for looking at, not printing
+hw = []
+for h in IL.hardware(L):
+    if h['kind'] == 'cyl':
+        hw.append(cyl(h['x'], h['y'], h['z0'], h['z1'], h['r']))
+    else:
+        hw.append(box(*h['box']))
+if hw:
+    feature('hw_spacers_nuts', Part.makeCompound(hw), (0.8, 0.8, 0.85), 0, bottom)
+
+db = L['db_box']
+feature('PLACEHOLDER_kb_daughterboard', box(*db), (0.1, 0.75, 0.8), 40, bottom)
+
+# Pi placeholder
+pb = L['pi_box']
+pi = box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
+    box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5]))
+feature('PLACEHOLDER_raspberry_pi', pi, (0.2, 0.6, 0.2), 60, bottom)
+
+import_step('kb', 'keyboard_syndrome', L['kb']['place'], bottom, (0.3, 0.45, 0.7))
+import_step('batt', 'battery_board', L['batt']['place'], bottom, (0.8, 0.3, 0.3))
+import_step('detour', 'detour_extension', L['detour']['place'], bottom, (0.6, 0.4, 0.6))
+
+# ================================================================== LID (built closed)
+lid = doc.addObject('App::Part', 'Lid')
+BZ = P['bezel_t']
+zs, lt, it = L['lid_shell_z0'], L['lid_top'], L['lid_inner_top']
+lshell = box(0, 0, zs, cx, ly, lt).cut(box(W, W, zs - 1, cx - W, ly - W, it))
+lsol, lcut = [], []
+for b in L['lid_bosses']:
+    lsol.append(cyl(b['x'], b['y'], b['z0'], b['z1'] + 0.5, b['od'] / 2))
+    lcut += boss_holes(b, top=False)
+if H:
+    f = P['hinge_fit']
+    # beak: the lid comes down to the axis in front of it, clear of the base knuckles
+    lsol.append(box(0, ys + f, az + f, cx, ly, zs + 0.01).cut(cylx(rc, -1, cx + 1)))
+    for x0, x1 in H['lid_k']:
+        lsol += [cylx(hr, x0, x1), box(x0, ys + f, az + f, x1, ly, zs + 0.01)]
+    lsol.append(cylx(hr, *H['spine']))
+    if P['hinge_spine_bore']:
+        lcut.append(cylx(P['hinge_spine_bore'] / 2, *H['bore']))   # hollow spine (cable route later)
+    lsol.append(box(H['spine'][0], ys + f, az + f, H['spine'][1], ly, zs + 0.01))
+    lcut += pin_cuts
+lshell = lshell.fuse(lsol)
+bc = L['btn_cut']
+lcut.append(box(bc[0], bc[1], it - 1, bc[2], bc[3], lt + 1))
+lc = L['led_cut']
+lcut.append(box(lc[0], lc[1], it - 1, lc[2], lc[3], lt + 1))
+uc = L['usb_cut']                       # Modos USB-C slot in the right wall
+lcut.append(box(cx - W - 1, uc[0], uc[1], cx + 1, uc[2], uc[3]))
+lshell = lshell.cut(lcut).removeSplitter()
+case_top = feature('case_top', lshell, (0.80, 0.80, 0.85), 0, lid)
+
+bez = box(0, 0, bh, cx, L['bezel_back'], bh + BZ)
+w = L['window']
+bcut = [box(w[0], w[1], bh - 1, w[2], w[3], bh + BZ + 1)]
+bcut += [cyl(x, y, bh - 1, bh + BZ + 1, 1.2) for (x, y) in L['bezel_screws']]
+bezel = feature('lid_bezel_FR4', bez.cut(bcut), (0.15, 0.30, 0.15), 0, lid)
+
+import_step('panel', 'eink_panel_ED103TC2', L['panel']['place'], lid, (0.9, 0.9, 0.88))
+import_step('mb', 'modos_mb_r1p3', L['mb']['place'], lid, (0.95, 0.55, 0.1), heavy=True)
+import_step('adapter', 'modos_mega_adapter', L['adapter']['place'], lid, (0.9, 0.8, 0.2), heavy=True)
+
+a = P.get('lid_angle', 0.0) or 0.0
+lid.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), -a), V(0, ay, az))
+
+doc.recompute()
+
+# ================================================================== export
+if EXPORT:
+    os.makedirs(OUT, exist_ok=True)
+    for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel_FR4')):
+        o.Shape.exportStep(os.path.join(OUT, n + '.step'))
+        o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
+    deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
+    # (laser DXFs for deck + bezel come from inktop_check.py)
+    try:
+        import Import
+        Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
+    except Exception as e:
+        warn('assembly export failed: %s\n' % e)
+    doc.saveAs(os.path.join(HERE, 'inktop_case.FCStd'))
+    log('Inktop: wrote %s\n' % OUT)
+
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.SendMsgToActiveView('ViewFit')
+    Gui.activeDocument().activeView().viewIsometric()

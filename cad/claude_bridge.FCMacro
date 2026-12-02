@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+"""
+claude_bridge.FCMacro -- lets Claude drive this FreeCAD GUI so you can watch.
+
+Run it ONCE from Macro > Macros... > claude_bridge.FCMacro > Execute.
+It polls  ~/proj/inktop-repo/cad/bridge/in/*.py  every 0.5 s, runs each
+script in the GUI thread (same as the Python console), writes the output to
+bridge/out/<name>.log, and deletes the job.  Only files in that local folder
+are run; nothing listens on the network.
+
+Stop it: run the macro again (toggles), or close FreeCAD.
+"""
+import os, io, sys, traceback, contextlib
+import FreeCAD as App
+import FreeCADGui as Gui
+from PySide import QtCore
+
+ROOT = os.path.expanduser('~/proj/inktop-repo/cad/bridge')
+IN, OUT = os.path.join(ROOT, 'in'), os.path.join(ROOT, 'out')
+os.makedirs(IN, exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
+
+g = sys.modules['__main__'].__dict__
+if g.get('_claude_bridge_timer'):
+    g['_claude_bridge_timer'].stop()
+    g['_claude_bridge_timer'] = None
+    App.Console.PrintMessage('claude bridge: stopped\n')
+else:
+    ns = {'App': App, 'FreeCAD': App, 'Gui': Gui, 'FreeCADGui': Gui}
+
+    def _tick():
+        try:
+            jobs = sorted(f for f in os.listdir(IN) if f.endswith('.py'))
+        except Exception:
+            return
+        for f in jobs:
+            p = os.path.join(IN, f)
+            try:
+                src = open(p).read()
+            finally:
+                os.remove(p)
+            buf = io.StringIO()
+            App.Console.PrintMessage('claude bridge: running %s\n' % f)
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                try:
+                    exec(compile(src, f, 'exec'), ns)
+                    status = 'OK'
+                except Exception:
+                    traceback.print_exc()
+                    status = 'ERROR'
+            open(os.path.join(OUT, f[:-3] + '.log'), 'w').write(buf.getvalue() + '\n__STATUS__ ' + status + '\n')
+            Gui.updateGui()
+
+    t = QtCore.QTimer()
+    t.timeout.connect(_tick)
+    t.start(500)
+    g['_claude_bridge_timer'] = t
+    App.Console.PrintMessage('claude bridge: watching %s\n' % IN)

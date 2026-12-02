@@ -1,0 +1,840 @@
+# -*- coding: utf-8 -*-
+"""
+build_case.py -- round 3: the Inktop internals inside the USER'S case parts
+(source/base_shell.step + source/lid_shell.step), scaled uniformly.
+
+Run inside FreeCAD (GUI via the bridge, or headless):
+    import build_case as W; W.run()            # build + export
+    freecadcmd -c "import sys; sys.path.insert(0,'.'); import build_case as W; W.run()"
+
+Frames
+  global : the user's own coordinates, scaled by s about the origin.
+           +X right, +Y toward the hinge (back face at y=0), +Z up.  mm.
+  T      : the tilted 'parting' frame.  u = X, v runs up the 6.19 deg parting
+           slope, w is normal to it; w = 0 is the base's top (parting) face.
+           Keyboard, detour, bezel, panel and lid boards are placed in T.
+
+Everything the user drew is kept; we only ADD bosses/inserts and CUT what the
+new parts need (keyboard/detour keep-outs, the lid's rear ledge, the bezel
+pocket, the plug hole, Modos USB/buttons/LEDs).  The hinge scales with the
+rest (stop angle unchanged, ~111 deg); pin bores are re-drilled at 3.05.
+"""
+import os, sys, math, time, importlib
+
+import FreeCAD as App
+import Part
+
+V = App.Vector
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC_DIR = os.path.join(HERE, 'source')
+STEP_DIR = os.path.join(HERE, 'boards')
+CACHE = os.path.join(HERE, '.brep_cache')
+OUT = os.path.join(HERE, 'out')
+sys.path.insert(0, HERE)
+import parts as IL
+importlib.reload(IL)
+PARTS = IL.PARTS
+
+BASE_FILE = os.path.join(SRC_DIR, 'base_shell.step')
+LID_FILE = os.path.join(SRC_DIR, 'lid_shell.step')
+
+# ---------------------------------------------------------------------------
+# measured from the user's parts (scale 1, global coords) -- see README round 3
+M = dict(
+    k=0.1085,            # parting slope dz/dy  (6.19 deg)
+    zp0=39.5545,         # base parting face: z = zp0 + k*y
+    floor_top=4.0,       # floor top (2.0 inside the hex recesses)
+    base_front_in=-176.0, base_back_in=-4.0, base_side_in=(4.0, 246.0),
+    shelf=(-15.0, -7.87, 30.0),   # hinge shelf: y0, y1, underside z
+    lid_bot=1.27,        # lid bottom face, w above the base parting face
+    lid_skin=15.706,     # lid skin underside (centre plateau), w
+    lid_wall=(6.92, 243.6),       # lid side-wall inner faces (w 3..8)
+    lid_front_in=-172.24,         # lid front inner face at panel level (y)
+    lid_ledge=(-29.4, -15.6, 5.3),  # rear ledge inside the lid: y0, y1, top w -> removed
+    lid_pocket=(5.4, 244.6, -173.8),  # existing pocket in the lid bottom: x0, x1, y front
+    hinge_axis=(-7.0, 40.0), pin_r=1.525,
+    # your support ledges (left side; mirrored): x0, x1, y0, y1, top w   (scale 1)
+    ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),
+    ledge_front=(6.0, 21.8, -173.3, -157.5, -6.49),
+    width=250.0,
+)
+
+PARAMS = dict(
+    scale=None,          # None = smallest s that fits (rounded up to 0.01)
+    lid_clear=1.0,       # keycaps -> lid bottom face (bezel is flush with it)
+    cap_extra=4.4,       # caps taller than the modelled 5.5 mm low-profile ones: Cherry R1 ~9.4 (+3.9) + 0.5 margin; 0 = LP caps
+    floor_min=2.0,       # floor left under the keyboard pockets
+    kb_front_gap=1.5,    # base front inner face -> keyboard plate front
+    kb_to_detour=2.0,    # plate back -> detour PCB front (along the slope)
+    detour_to_batt=2.0,
+    batt_side_gap=1.0, batt_back_gap=0.5, batt_under=9.0, shelf_clear=0.3,
+    pi_w=85.0, pi_d=56.0, pi_pcb_t=1.4, pi_top=17.5, pi_standoff=3.0, pi_side_gap=2.5, pi_back_gap=2.5,
+    db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=3.0,
+    plug_hole_d=11.0,
+    bezel_t=1.6,         # FR4 1.6 (thin steel later: just lower this)
+    panel_gap=0.6, fpc_bend=4.0, bezel_win_margin=1.0,
+    modos_gap_below=2.5, usb_cut=(12.0, 7.0), btn_cut_margin=2.5,
+    insert_m25=(3.6, 4.5), insert_m2=(3.2, 3.5), relief_m25=2.7, relief_m2=2.3, relief_depth=4.0,
+    squeeze=None,        # mm taken out of the width; None = squeeze_frac of the most that fits
+    squeeze_frac=0.5,
+    squeeze_x=(36.0, 214.0),   # (scale-1 x) only the part between these is narrowed; ends stay exact
+    deck_t=1.6,          # lower deck sheet (FR4 1.6; steel later -- top stays flush, bottom rises)
+    deck_top_w=0.0,      # deck top face = base parting face
+    deck_clear=0.3,      # deck edge -> inner walls
+    deck_key_margin=0.8, # deck openings around keycaps
+    deck_post_od=7.0,
+    kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
+    standoff_lengths=(3, 4, 5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs, 5 mm AF
+    standoff_af=5.0, plate_boss_od=6.5, plate_boss_min=1.0,
+    bottom_cbore=(5.2, 2.2),   # counterbore for the M2.5 screw coming up through the floor (d, depth)
+    keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
+    lid_angle=0.0,       # view only
+)
+
+
+# ---------------------------------------------------------------------------
+def auto_scale(P):
+    """smallest uniform scale that fits -- each line is one constraint"""
+    k = M['k']; ca = math.cos(math.atan(k))
+    kb, dt = PARTS['kb'], PARTS['detour']
+    c = {}
+    # lid: panel + FPC fold between the lid front face and the (cut) rear ledge
+    need = PARTS['panel']['short'] + P['fpc_bend'] + P['panel_gap']
+    c['lid depth (panel)'] = need / ((M['lid_ledge'][1] - M['lid_front_in']) / ca)
+    # base: keyboard + detour (on the slope) + battery between the front and back inner faces
+    need = (P['kb_front_gap'] + (2 * kb['plate_half_d'] + P['kb_to_detour'] + (dt['ymax'] - dt['ymin'])) * ca
+            + P['detour_to_batt'] + PARTS['batt']['w'] + P['batt_back_gap'])
+    c['base depth'] = need / (M['base_back_in'] - M['base_front_in'])
+    # battery cells under the hinge shelf: floor*s + under + 21 + clear <= shelf*s
+    c['battery under hinge shelf'] = (P['batt_under'] + PARTS['batt']['top'] + P['shelf_clear']) / (M['shelf'][2] - M['floor_top'])
+    return c
+
+
+class Frame:
+    """tilted parting frame T at scale s"""
+    def __init__(self, s):
+        self.s = s
+        self.a = math.atan(M['k'])
+        self.pl = App.Placement(V(0, 0, M['zp0'] * s), App.Rotation(V(1, 0, 0), math.degrees(self.a)))
+        self.inv = self.pl.inverse()
+
+    def g(self, u, v, w):
+        return self.pl.multVec(V(u, v, w))
+
+    def l(self, x, y, z):
+        return self.inv.multVec(V(x, y, z))
+
+    def v_at(self, y, w):            # local v of a point with global y at height w
+        return (y + w * math.sin(self.a)) / math.cos(self.a)
+
+    def place(self, t, rot=None):
+        return self.pl.multiply(App.Placement(V(*t), rot or App.Rotation()))
+
+    def shape(self, shp):
+        s = shp.copy(); s.transformShape(self.pl.toMatrix()); return s
+
+
+# ---------------------------------------------------------------------------
+def compute(meas=None, **over):
+    P = dict(PARAMS); P.update(over)
+    cons = auto_scale(P)
+    s = P['scale'] or math.ceil(max(cons.values()) * 100 - 1e-9) / 100
+    T = Frame(s)
+    k = M['k']; sa, ca = math.sin(T.a), math.cos(T.a)
+    kb, bt, dt, pn, mb, ad = (PARTS[n] for n in ('kb', 'batt', 'detour', 'panel', 'mb', 'adapter'))
+    L = dict(P=P, s=s, T=T, cons=cons, notes=[])
+    floor = M['floor_top'] * s
+    yf, yb = M['base_front_in'] * s, M['base_back_in'] * s
+    meas = meas or {}
+    D = meas.get('squeeze', P['squeeze'] or 0.0)
+    xa, xb = P['squeeze_x'][0] * s, P['squeeze_x'][1] * s
+    fmid = (xb - xa - D) / (xb - xa)
+    X = lambda x: x if x <= xa else (x - D if x >= xb else xa + (x - xa) * fmid)
+    L.update(squeeze=D, fx=X, squeeze_f=fmid)
+    xl, xr = X(M['base_side_in'][0] * s), X(M['base_side_in'][1] * s)
+    cx = (M['width'] * s - D) / 2
+    lidbot = M['lid_bot'] * s
+    L.update(floor=floor, yf=yf, yb=yb, cx=cx, lidbot=lidbot, width=M['width'] * s - D, xl=xl, xr=xr)
+
+    # ---- keyboard: tilted with the parting face, caps lid_clear under the lid bottom
+    w_kb = lidbot - P['lid_clear'] - kb['cap_top'] - P['cap_extra']
+    v_pf = T.v_at(yf + P['kb_front_gap'], w_kb + kb['plate_bot'])
+    v_kc = v_pf + kb['plate_half_d']
+    L['kb'] = dict(t=(cx, v_kc, w_kb))
+    L['kb_w'] = w_kb
+    pf = T.g(cx, v_kc - kb['pcb_edge'], w_kb)
+    L['kb_front_floor_gap'] = pf.z - floor           # switch pins hang 1.5
+    bc = kb['boxes']['bottom_components']
+    L['kb_comp_floor_gap'] = T.g(cx, v_kc + bc[1], w_kb + bc[2]).z - floor
+    L['kb_pocket'] = max(0.0, 2.0 - L['kb_front_floor_gap'], 0.5 - L['kb_comp_floor_gap'])   # floor pocket depth needed
+    if floor - L['kb_pocket'] < P['floor_min'] - 1e-6:
+        L['notes'].append('keyboard needs a %.2f mm floor pocket: leaves less than floor_min' % L['kb_pocket'])
+    L['kb_ears'] = [(cx + x, v_kc + y) for x, y in kb['pcb_notch_holes']]
+
+    # ---- detour: same tilted plane (keys level with the keyboard), behind it
+    w_dt = lidbot - P['lid_clear'] - dt['cap_top'] - P['cap_extra']
+    v_dc = v_kc + kb['plate_half_d'] + P['kb_to_detour'] - dt['ymin']
+    L['detour'] = dict(t=(cx, v_dc, w_dt))
+    L['detour_holes'] = [(cx + x, v_dc + y) for x, y in dt['holes']]
+    det_back_y = T.g(cx, v_dc + dt['ymax'], w_dt).y
+
+    # ---- battery (flat, back-left, barrel jack at the back wall)
+    batt_back = yb - P['batt_back_gap']
+    bx0 = xl + P['batt_side_gap']
+    bz = floor + P['batt_under']
+    L['batt'] = dict(t=(bx0, batt_back, bz), rz=-90.0)
+    L['batt_front'] = batt_back - bt['w']
+    L['batt_right'] = bx0 + bt['d']
+    L['batt_top'] = bz + bt['top']
+    L['detour_batt_gap'] = L['batt_front'] - det_back_y
+    L['shelf_gap'] = M['shelf'][2] * s - L['batt_top']
+    by_, bzz = bt['barrel_axis']
+    L['plug'] = dict(x=bx0 + by_, z=bz + bzz)
+
+    # ---- Pi placeholder (back-right) + daughterboard between
+    px0 = xr - P['pi_side_gap'] - P['pi_w']
+    py0 = yb - P['pi_back_gap'] - P['pi_d']
+    pz = floor + P['pi_standoff']
+    L['pi_box'] = (px0, py0, pz, px0 + P['pi_w'], py0 + P['pi_d'], pz + P['pi_top'])
+    L['pi_holes'] = [(px0 + 3.5, py0 + 3.5), (px0 + 61.5, py0 + 3.5), (px0 + 3.5, py0 + 52.5), (px0 + 61.5, py0 + 52.5)]
+    mid_x = (L['batt_right'] + px0) / 2
+    dbz = floor + P['db_standoff']
+    L['db_box'] = (mid_x - P['db_w'] / 2, yb - 2 - P['db_l'], dbz, mid_x + P['db_w'] / 2, yb - 2, dbz + P['db_h'])
+
+    # ---- lid: bezel flush with the lid bottom, panel on it, FPC edge toward the hinge
+    bzt = P['bezel_t']
+    w_bez = (lidbot, lidbot + bzt)
+    w_pan = lidbot + bzt + pn['front']               # panel back face level (Z0 of round 2)
+    v_front = T.v_at(M['lid_front_in'] * s, w_pan)
+    v_beak = T.v_at(M['lid_ledge'][1] * s, w_pan)
+    Y0 = v_beak - P['fpc_bend']
+    Xc = cx + pn['long'] / 2
+    L['panel'] = dict(t=(Xc, Y0, w_pan))
+    L['panel_front_gap'] = (Y0 - pn['short']) - v_front
+    a = pn['active']; m = P['bezel_win_margin']
+    L['window'] = (Xc - a[3] - m, Y0 - a[2] - m, Xc - a[1] + m, Y0 - a[0] + m)
+    L['panel_rect'] = (Xc - pn['long'], Y0 - pn['short'], Xc, Y0)
+    L['bezel'] = dict(rect=(X(M['lid_pocket'][0] * s) + 0.3, T.v_at(M['lid_pocket'][2] * s, lidbot) + 0.3,
+                            X(M['lid_pocket'][1] * s) - 0.3, v_beak - 0.3), w=w_bez)
+    board_bot = w_pan + P['modos_gap_below']
+    wall_r = meas.get('lid_wall_r_at_mb', X(M['lid_wall'][1] * s))
+    mbx0 = wall_r - 0.3 - mb['right']
+    mby0 = (Y0 - pn['short'] / 2) - 36.5
+    L['mb'] = dict(t=(mbx0, mby0, board_bot))
+    L['mb_holes'] = [(mbx0 + x, mby0 + y) for x, y in mb['holes']]
+    L['mb_box'] = (mbx0 - 3.5, mby0 - 3.5, board_bot, mbx0 + mb['right'], mby0 + 76.5, board_bot + mb['top'])
+    L['mb_pcb_top'] = board_bot + mb['t']
+    u = mb['usb']; uy, uz = P['usb_cut']
+    L['usb_cut'] = (mby0 + (u[1] + u[4]) / 2 - uy / 2, board_bot + (u[2] + u[5]) / 2 - uz / 2,
+                    mby0 + (u[1] + u[4]) / 2 + uy / 2, board_bot + (u[2] + u[5]) / 2 + uz / 2)   # (v0,w0,v1,w1)
+    bm = P['btn_cut_margin']; bb = mb['buttons']
+    L['btn_cut'] = (mbx0 + bb[0] + 0.5, mby0 + bb[1] - bm, wall_r + 20, mby0 + bb[3] + bm)
+    lb_ = mb['boxes']['leds']
+    L['led_cut'] = (mbx0 + lb_[0] - 0.6, mby0 + lb_[1] - 0.6, mbx0 + lb_[3] + 0.6, mby0 + lb_[4] + 0.6)
+    adx = mbx0 - 3.5 - 8.0 - 59.0 / 2 - 170.5
+    ady = (Y0 - 45.0) + 73.45
+    L['adapter'] = dict(t=(adx, ady, board_bot + ad['bottom']))
+    x0, y0, _, x1, y1, _ = ad['boxes']['pcb']
+    L['adapter_rect'] = (adx + x0, ady + y0, adx + x1, ady + y1)
+    L['board_bot'] = board_bot
+    L['lid_need_w'] = max(board_bot + mb['top'], board_bot + ad['bottom'] + ad['top'])
+
+    # lid bosses (local u, v); heights found by ray in build()
+    pr = L['panel_rect']
+    lw = X(M['lid_wall'][0] * s)
+    bxl = (lw + pr[0]) / 2
+    bxr = (X(M['lid_wall'][1] * s) + pr[2]) / 2
+    ys = (pr[1] + 12, (pr[1] + pr[3]) / 2, pr[3] - 12)
+    L['bezel_screws'] = [(x, y) for x in (bxl, bxr) for y in ys
+                         if not (x == bxr and L['mb_box'][1] - 5 < y < L['mb_box'][4] + 5)]
+    L['panel_pads'] = [(pr[0] + 10, pr[1] + 10), (pr[2] - 10, pr[1] + 10), (pr[0] + 10, pr[3] - 14),
+                       ((pr[0] + pr[2]) / 2 - 40, pr[1] + 10), ((pr[0] + pr[2]) / 2 - 40, pr[3] - 14)]
+    ar = L['adapter_rect']
+    L['adapter_guides'] = [(ar[0] - 1.5, ar[1] - 1.5), (ar[2] + 1.5, ar[1] - 1.5), (ar[0] - 1.5, ar[3] + 1.5), (ar[2] + 1.5, ar[3] + 1.5)]
+
+    # base bosses: flat ones (global x,y) and tilted ones (local u,v)
+    bosses = []
+    hdr = bt['boxes']['header_2x9']
+    for (hx, hy) in bt['holes']:
+        x, y = bx0 + hy, batt_back - hx
+        b = dict(kind='batt', x=x, y=y, z1=bz, od=6.0, thread='M2.5')
+        if hdr[1] - 0.5 < hy < hdr[4] + 0.5 and hx < hdr[0] < hx + 3.0:
+            b['clip_ymin'] = batt_back - (hdr[0] - 0.2)
+        bosses.append(b)
+    for (x, y) in L['pi_holes']:
+        bosses.append(dict(kind='pi', x=x, y=y, z1=pz, od=6.0, thread='M2.5'))
+    x0_, y0_, _, x1_, y1_, _ = L['db_box']
+    for (x, y) in ((x0_ + 3, y0_ + 3), (x1_ - 3, y1_ - 3)):
+        bosses.append(dict(kind='db', x=x, y=y, z1=dbz, od=5.0, thread='M2'))
+    L['bosses'] = bosses
+    L['tilt_bosses'] = [dict(kind='detour', u=u_, v=v_, w1=w_dt, od=5.0, thread='M2') for u_, v_ in L['detour_holes']]
+
+    # ---- keyboard PLATE mount: printed boss + stock F-F standoff at every plate hole,
+    #      screw down through the plate, screw up through the floor
+    sel = P['kb_plate_mounts']
+    groups = {'inner': (37.6,), 'middle': (53.0,), 'outer': (66.8,), 'all': (37.6, 53.0, 66.8)}
+    mounts = []
+    w_pb = w_kb + kb['plate_bot']
+    ca_ = math.cos(T.a)
+    for i, (hx, hy) in enumerate(kb['plate_holes']):
+        u_, v_ = cx + hx, v_kc + hy
+        pz = T.g(u_, v_, w_pb).z
+        # floor surface under the hole: the floor top, or the keyboard pocket where it dips below it
+        pocket_z = max(P['floor_min'], T.g(u_, v_, w_kb - 2.0).z)
+        fz = min(floor, pocket_z)
+        h = (pz - fz) / ca_
+        Ls = [l for l in P['standoff_lengths'] if l <= h - P['plate_boss_min']]
+        Lst = max(Ls) if Ls else None
+        if isinstance(sel, (list, tuple)):
+            pop = i in sel
+        else:
+            pop = any(abs(abs(hx) - x) < 0.1 for x in groups[sel])
+        mounts.append(dict(i=i, u=u_, v=v_, h=h, L=Lst, w_top=w_pb - (Lst or 0), populated=pop and Lst is not None))
+        if Lst is None:
+            L['notes'].append('plate hole %d: only %.1f mm under the plate, no stock standoff fits' % (i, h))
+    L['plate_mounts'] = mounts
+    for m in mounts:
+        if m['L'] is not None:
+            L['tilt_bosses'].append(dict(kind='kbplate', u=m['u'], v=m['v'], w1=m['w_top'], od=P['plate_boss_od'],
+                                         thread=None, bottom_screw=True))
+
+    # ---- lower deck: flat sheet in T, top flush with the parting face
+    dt_w1 = P['deck_top_w']; dt_w0 = dt_w1 - P['deck_t']
+    km, dkb = P['deck_key_margin'], dt['boxes']
+    kk = kb['boxes']['keycaps']
+    holes = [(cx + kk[0] - km, v_kc + kk[1] - km, cx + kk[3] + km, v_kc + kk[4] + km)]
+    dk = dkb['keycaps']
+    holes.append((cx + dk[0] - km, v_dc + dk[1] - km, cx + dk[3] + km, v_dc + dk[4] + km))
+    e = dkb['encoder']; ecx, ecy = (e[0] + e[3]) / 2, (e[1] + e[4]) / 2     # keyswitch where the EC11 was
+    L['detour_extra_key'] = (cx + ecx, v_dc + ecy)
+    holes.append((cx + ecx - 9 - km, v_dc + ecy - 9 - km, cx + ecx + 9 + km, v_dc + ecy + 9 + km))
+    o = dkb['oled']
+    holes.append((cx + o[0] - 0.5, v_dc + o[1] - 0.5, cx + o[3] + 0.5, v_dc + o[4] + 0.5))
+    L['deck'] = dict(w=(dt_w0, dt_w1), holes=holes,
+                     v_front=T.v_at(yf, dt_w0), v_back=T.v_at(M['shelf'][0] * s - 2.0, dt_w0))
+    # deck support: tilted posts from the floor + two tabs on the side walls over battery / Pi
+    dpu_l = (xl + cx - 105.1) / 2; dpu_r = 2 * cx - dpu_l
+    posts = []
+    yb_row = yb - 30.0
+    for gx in ((L['batt_right'] + L['db_box'][0]) / 2, (L['db_box'][3] + px0) / 2):
+        posts.append((gx, T.v_at(yb_row, dt_w0)))
+    L['deck_posts'] = posts
+    L['tilt_bosses'] += [dict(kind='deck', u=u_, v=v_, w1=dt_w0, od=P['deck_post_od'], thread='M2.5') for u_, v_ in posts]
+    # ribs/blocks on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent)
+    ribs = []
+    ls, lf = M['ledge_side'], M['ledge_front']
+    for (lx0, lx1, ly0, ly1, lw), vs in ((ls, (0.25, 0.75)), (lf, (0.5,))):
+        wb = lw * s - 0.3
+        for fr in vs:
+            yc = (ly0 + (ly1 - ly0) * fr) * s
+            vc = T.v_at(yc, wb)
+            ribs.append(dict(u=xl, sg=+1, v=vc, w0=wb, ext=X(lx1 * s) - xl))
+            ribs.append(dict(u=xr, sg=-1, v=vc, w0=wb, ext=xr - X((M['width'] - lx1) * s)))
+    for sg, xw in ((+1, xl), (-1, xr)):      # columns on the walls beside the detour (from the floor)
+        ribs.append(dict(u=xw, sg=sg, v=v_dc, w0=None, ext=min(10.0, (cx - 105.1 - xl) - 3.0)))
+    for sg, xw in ((+1, xl), (-1, xr)):      # tabs over the battery / Pi near the back
+        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=7.0))
+    L['deck_ribs'] = ribs
+    cf = PARTS['batt']['boxes']['cells']
+    L['deck_batt_gap'] = (T.g(0, T.v_at(batt_back - cf[3], dt_w0), dt_w0).z - L['batt_top'])
+    L['caps_above_deck'] = (w_kb + kb['cap_top'] + P['cap_extra']) - dt_w1
+
+    # overall
+    L['size'] = (M['width'] * s - D, 182.0 * s)
+    L['closed_front'] = 27.0 * s
+    L['closed_back'] = 52.37 * s
+    return L
+
+
+def describe(L):
+    c = ', '.join('%s %.3f' % kv for kv in L['cons'].items())
+    return ('scale %.2f (needs: %s)\n  case %.1f x %.1f (+pin heads), closed about %.1f mm at the front, %.1f at the back\n'
+            '  caps planned %.1f mm taller than the model (cap_extra); floor pocket under the keyboard %.2f mm (floor left %.2f)\n'
+            '  detour -> battery gap %.1f   battery -> hinge shelf %.2f   panel front gap %.2f\n'
+            '  width squeeze %.1f mm (middle x %.3f)   deck: battery gap %.2f, planned caps stand %.2f above it'
+            % (L['s'], c, L['size'][0], L['size'][1], L['closed_front'], L['closed_back'],
+               L['P']['cap_extra'], L['kb_pocket'], L['floor'] - L['kb_pocket'], L['detour_batt_gap'], L['shelf_gap'], L['panel_front_gap'],
+               L['squeeze'], L['squeeze_f'], L['deck_batt_gap'], L['caps_above_deck']))
+
+
+# ===========================================================================
+# FreeCAD build
+# ===========================================================================
+def _gui():
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        return Gui
+    return None
+
+
+def step(msg, fit=False):
+    App.Console.PrintMessage('build_case: %s\n' % msg)
+    print('[%s] %s' % (time.strftime('%H:%M:%S'), msg))
+    G = _gui()
+    if G:
+        try:
+            if fit:
+                G.SendMsgToActiveView('ViewFit')
+            G.updateGui()
+        except Exception:
+            pass
+
+
+def read_cached(path):
+    os.makedirs(CACHE, exist_ok=True)
+    c = os.path.join(CACHE, os.path.basename(path) + '.brep')
+    if os.path.exists(c) and os.path.getmtime(c) >= os.path.getmtime(path):
+        s = Part.Shape(); s.read(c); return s
+    s = Part.read(path)
+    s.exportBrep(c)
+    return s
+
+
+def ray(shape, p0, p1):
+    """solid segments along p0->p1 as (d0, d1) distances from p0"""
+    c = shape.common(Part.makeLine(p0, p1))
+    d = (p1 - p0); n = d.Length; d.normalize()
+    out = []
+    for e in c.Edges:
+        a = (e.Vertexes[0].Point - p0).dot(d); b = (e.Vertexes[-1].Point - p0).dot(d)
+        out.append((min(a, b), max(a, b)))
+    return sorted(out)
+
+
+def box(x0, y0, z0, x1, y1, z1):
+    return Part.makeBox(x1 - x0, y1 - y0, z1 - z0, V(x0, y0, z0))
+
+
+def cyl(x, y, z0, z1, r):
+    return Part.makeCylinder(r, z1 - z0, V(x, y, z0))
+
+
+def cylx(r, x0, x1, y, z):
+    return Part.makeCylinder(r, x1 - x0, V(x0, y, z), V(1, 0, 0))
+
+
+def insert_of(P, thread):
+    return P['insert_m25'] if thread == 'M2.5' else P['insert_m2']
+
+
+def redrill_pins(shape, s, d):
+    """fill the scaled pin bores and re-drill them at d (keeps a standard pin)"""
+    if not d:
+        return shape
+    ay, az = M['hinge_axis'][0] * s, M['hinge_axis'][1] * s
+    rs = M['pin_r'] * s
+    spans = []
+    for f in shape.Faces:
+        su = f.Surface
+        if 'Cylinder' in str(type(su)) and abs(su.Axis.x) > 0.99 and abs(su.Radius - rs) < 0.02:
+            bb = f.BoundBox; spans.append((bb.XMin, bb.XMax))
+    if not spans:
+        return shape
+    fill = [cylx(rs + 0.02, x0, x1, ay, az) for x0, x1 in spans]
+    cut = [cylx(d / 2, x0 - 0.01, x1 + 0.01, ay, az) for x0, x1 in spans]
+    return shape.fuse(fill).cut(cut).removeSplitter()
+
+
+def squeeze_shape(shape, s, D, sx):
+    """take D mm out of the width: only the slab between sx (scale-1 x) is narrowed, the ends move rigidly"""
+    if not D:
+        return shape
+    xa, xb = sx[0] * s, sx[1] * s
+    f = (xb - xa - D) / (xb - xa)
+    big = 2000.0
+    left = shape.common(Part.makeBox(xa + big, 2 * big, 2 * big, V(-big, -big, -big)))
+    mid = shape.common(Part.makeBox(xb - xa, 2 * big, 2 * big, V(xa, -big, -big)))
+    right = shape.common(Part.makeBox(big, 2 * big, 2 * big, V(xb, -big, -big)))
+    m = App.Matrix(); m.A11 = f; m.A14 = xa * (1 - f)
+    mid = mid.transformGeometry(m)
+    right.translate(V(-D, 0, 0))
+    out = left.fuse([mid, right]).removeSplitter()
+    sol = out.Solids
+    if len(sol) == 1:
+        out = sol[0]
+    print('  squeeze: %d solid(s), valid %s, volume %.0f' % (len(sol), out.isValid(), out.Volume))
+    return out
+
+
+def width_room(base, top, L0):
+    """how much width could come out (mm), per constraint, measured on the scaled (unsqueezed) parts"""
+    P, T, s = L0['P'], L0['T'], L0['s']
+    kb, dt, cx = PARTS['kb'], PARTS['detour'], L0['cx']
+    room = {}
+    room['lid: panel + bezel screws'] = ((M['lid_wall'][1] - M['lid_wall'][0]) * s
+                                         - (PARTS['panel']['long'] + 2 * P['panel_gap'] + 2 * 8.0))
+    room['back row: battery, daughterboard, Pi + deck posts'] = (L0['xr'] - L0['xl']) - (
+        P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + 10 + P['pi_w'] + P['pi_side_gap'])
+
+    def side_margin(u_half, v, w):
+        out = []
+        for sg in (1, -1):
+            p0 = T.g(cx, v, w); p1 = T.g(cx + sg * 400, v, w)
+            r = ray(base, p0, p1)
+            if r and r[0][0] > u_half:
+                out.append(r[0][0] - u_half)
+        return min(out) if out else None
+
+    kc, dc = L0['kb']['t'], L0['detour']['t']
+    ce = P['cap_extra']
+    m_any, m_mid = [], []
+    for v in [kc[1] + y for y in (-45.2, -30, -15, 0, 15, 30, 45.2)]:
+        for w in (kc[2] - 2.0, kc[2] + 5.3, kc[2] + kb['cap_top'] + ce):
+            m = side_margin(104.85, v, w)
+            if m is not None:
+                m_any.append(m)
+                if abs(v - kc[1]) <= 30:
+                    m_mid.append(m)
+    for v in [dc[1] + y for y in (dt['ymin'], 0, dt['ymax'])]:
+        for w in (dc[2] - 2.0, dc[2] + dt['cap_top'] + ce):
+            m = side_margin(105.1, v, w)
+            if m is not None:
+                m_any.append(m); m_mid.append(m)
+    room['keyboard/detour vs walls (1 mm clear)'] = 2 * (min(m_any) - 1.0)
+    room['deck posts beside keyboard/detour'] = 2 * (min(m_mid) - (P['deck_post_od'] + 2.0))
+    return room
+
+
+def run(export=True, check=True, **over):
+    t0 = time.time()
+    G = _gui()
+    L0 = compute(**over)
+    s, T, P = L0['s'], L0['T'], L0['P']
+    step(describe(L0))
+
+    # ---------------- document
+    if 'inktop' in App.listDocuments():
+        App.closeDocument('inktop')
+    doc = App.newDocument('inktop')
+    if G:
+        G.ActiveDocument = G.getDocument('inktop')
+
+    def feat(name, shape, color=None, transp=0, grp=None, place=None):
+        o = doc.addObject('Part::Feature', name)
+        o.Shape = shape
+        if place is not None:
+            o.Placement = place
+        if G and color:
+            o.ViewObject.ShapeColor = color
+            o.ViewObject.Transparency = transp
+        if grp is not None:
+            grp.addObject(o)
+        doc.recompute()
+        if G:
+            G.updateGui()
+        return o
+
+    bottom = doc.addObject('App::Part', 'Bottom')
+    lid = doc.addObject('App::Part', 'Lid')
+
+    # ---------------- user parts, scaled
+    step('reading your case parts')
+    base = read_cached(BASE_FILE).copy(); base.scale(s, V(0, 0, 0))
+    top = read_cached(LID_FILE).copy(); top.scale(s, V(0, 0, 0))
+    ref_b = feat('your_base_scaled', base, (0.35, 0.35, 0.38), 0, bottom)
+    ref_t = feat('your_lid_scaled', top, (0.30, 0.30, 0.33), 55, lid)
+    if G:
+        G.activeDocument().activeView().viewIsometric()
+    step('scaled your base and lid by %.2f' % s, fit=True)
+
+    # ---------------- width squeeze (only the middle slab; ends + hinge stay exact)
+    room = width_room(base, top, L0)
+    dmax = min(room.values())
+    D = P['squeeze'] if P['squeeze'] is not None else math.floor(P['squeeze_frac'] * max(dmax, 0) * 2) / 2
+    step('width room: ' + ', '.join('%s %.1f' % kv for kv in room.items()) + '  -> most %.1f, taking %.1f mm' % (dmax, D))
+    meas = dict(squeeze=D, width_room=room, width_room_max=dmax)
+    if D:
+        base = squeeze_shape(base, s, D, P['squeeze_x'])
+        top = squeeze_shape(top, s, D, P['squeeze_x'])
+        ref_b.Shape = base; ref_t.Shape = top
+        doc.recompute()
+        step('squeezed the width by %.1f mm' % D, fit=True)
+
+    # measurements on the lid -> right wall at the Modos board
+    L1 = compute(meas, **over)
+    mb_w = L1['board_bot'] + PARTS['mb']['top']
+    vm = L1['mb']['t'][1] + 36.5
+    r = ray(top, T.g(L1['cx'], vm, mb_w), T.g(L1['width'] + 10, vm, mb_w))
+    if r:
+        meas['lid_wall_r_at_mb'] = L1['cx'] + r[0][0]
+    L = compute(meas, **over)
+    L['width_room'] = room; L['width_room_max'] = dmax
+    step('lid right wall at the Modos height: x %.1f' % meas.get('lid_wall_r_at_mb', -1))
+
+    # ---------------- boards
+    kbP = PARTS['kb']
+    PR = lambda key: os.path.join(STEP_DIR, PARTS[key]['file'])
+    imp = {}
+    for key, name, place, col, grp in (
+            ('kb', 'keyboard_syndrome', T.place(L['kb']['t']), (0.3, 0.45, 0.7), bottom),
+            ('detour', 'detour_extension', T.place(L['detour']['t']), (0.6, 0.4, 0.6), bottom),
+            ('batt', 'battery_board', App.Placement(V(*L['batt']['t']), App.Rotation(V(0, 0, 1), -90)), (0.8, 0.3, 0.3), bottom),
+            ('panel', 'eink_panel_ED103TC2', T.place(L['panel']['t'], App.Rotation(V(1, -1, 0), 180)), (0.9, 0.9, 0.88), lid),
+            ('mb', 'modos_mb_r1p3', T.place(L['mb']['t']), (0.95, 0.55, 0.1), lid),
+            ('adapter', 'modos_mega_adapter', T.place(L['adapter']['t']), (0.9, 0.8, 0.2), lid)):
+        step('placing %s' % name)
+        shp = read_cached(PR(key))
+        if key == 'detour':   # keyswitch replaces the EC11: drop the encoder from the model
+            e = PARTS['detour']['boxes']['encoder']
+            shp = shp.cut(box(e[0] - 1, e[1] - 1, e[2] - 0.05, e[3] + 1, e[4] + 1, e[5] + 1))
+            name = 'detour_extension'
+        imp[key] = feat(name, shp, col, 0, grp, place)
+    pb = L['pi_box']
+    feat('PLACEHOLDER_raspberry_pi', box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
+        box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5])), (0.2, 0.6, 0.2), 60, bottom)
+    feat('PLACEHOLDER_kb_daughterboard', box(*L['db_box']), (0.1, 0.75, 0.8), 40, bottom)
+    if P['cap_extra'] > 0:   # envelope of the taller planned caps, for the clash check
+        kc_, dc_ = L['kb']['t'], L['detour']['t']
+        kk = PARTS['kb']['boxes']['keycaps']; dk = PARTS['detour']['boxes']['keycaps']
+        env = [Part.makeBox(kk[3] - kk[0], kk[4] - kk[1], P['cap_extra'], V(kc_[0] + kk[0], kc_[1] + kk[1], kc_[2] + kk[5])),
+               Part.makeBox(dk[3] - dk[0], dk[4] - dk[1], P['cap_extra'], V(dc_[0] + dk[0], dc_[1] + dk[1], dc_[2] + dk[5])),
+               Part.makeBox(18, 18, dk[5] + P['cap_extra'] - 10.2,
+                            V(L['detour_extra_key'][0] - 9, L['detour_extra_key'][1] - 9, dc_[2] + 10.2))]   # cap on the switch where the EC11 was
+        feat('ENVELOPE_planned_caps', T.shape(Part.makeCompound(env)), (0.2, 0.9, 0.9), 70, bottom)
+    hw = []
+    af = P['standoff_af']; rr_ = af / math.sqrt(3)
+    for m in L['plate_mounts']:
+        if m['populated']:
+            pts = [V(m['u'] + rr_ * math.cos(math.radians(30 + 60 * k)), m['v'] + rr_ * math.sin(math.radians(30 + 60 * k)), m['w_top'])
+                   for k in range(7)]
+            hw.append(Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, m['L'])))
+    if hw:
+        feat('hw_plate_standoffs', T.shape(Part.makeCompound(hw)), (0.85, 0.7, 0.3), 0, bottom)
+    step('boards placed', fit=True)
+
+    # ---------------- base: keep-outs, bosses, inserts, plug hole
+    step('cutting keyboard/detour keep-outs and adding base bosses')
+    floor = L['floor']
+    above_floor = box(-50, -400, floor + 0.01, 500, 50, 200)
+    ko = []
+    kc = L['kb']['t']
+    kb_ko = Part.makeBox(211.2, 92.4, (L['lidbot'] + 2) - (kc[2] - 2.0), V(kc[0] - 105.6, kc[1] - 46.2, kc[2] - 2.0))
+    bc = kbP['boxes']['bottom_components']
+    kb_ko = kb_ko.fuse(Part.makeBox(bc[3] - bc[0] + 1, bc[4] - bc[1] + 1, 5.0,
+                                    V(kc[0] + bc[0] - 0.5, kc[1] + bc[1] - 0.5, kc[2] - 4.8)))
+    ko.append(T.shape(kb_ko))
+    dc = L['detour']['t']; dB = PARTS['detour']['boxes']['pcb']
+    ko.append(T.shape(Part.makeBox(dB[3] - dB[0] + 1, dB[4] - dB[1] + 1, (L['lidbot'] + 2) - (dc[2] - 2.0),
+                                   V(dc[0] + dB[0] - 0.5, dc[1] + dB[1] - 0.5, dc[2] - 2.0))))
+    fl_min = box(-50, -400, P['floor_min'], 500, 50, 200)
+    ko = [ko[0].common(fl_min), ko[1].common(above_floor)]   # keyboard may pocket the floor
+
+    solids, cuts = [], []
+    for b in L['bosses']:
+        rr = b['od'] / 2
+        c = cyl(b['x'], b['y'], 0.6, b['z1'], rr)
+        if 'clip_ymin' in b:
+            c = c.common(box(b['x'] - rr - 1, b['clip_ymin'], 0, b['x'] + rr + 1, b['y'] + rr + 1, b['z1'] + 1))
+        solids.append(c)
+        dia, dep = insert_of(P, b['thread'])
+        rel = P['relief_m25'] if b['thread'] == 'M2.5' else P['relief_m2']
+        cuts += [cyl(b['x'], b['y'], b['z1'] - dep, b['z1'] + 0.2, dia / 2),
+                 cyl(b['x'], b['y'], b['z1'] - dep - P['relief_depth'], b['z1'], rel / 2)]
+    floor_clip = box(-50, -400, 0.6, 500, 50, 200)
+    for b in L['tilt_bosses']:
+        rr = b['od'] / 2
+        c = T.shape(Part.makeCylinder(rr, 80, V(b['u'], b['v'], b['w1'] - 80))).common(floor_clip)
+        solids.append(c)
+        if b.get('bottom_screw'):   # screw comes up through the floor into the standoff
+            w_exit = (-T.pl.Base.z - b['v'] * math.sin(T.a)) / math.cos(T.a)    # axis meets z = 0
+            cd, ct = P['bottom_cbore']
+            cuts += [T.shape(Part.makeCylinder(P['relief_m25'] / 2, b['w1'] - w_exit + 2, V(b['u'], b['v'], w_exit - 1))),
+                     T.shape(Part.makeCylinder(cd / 2, ct + 3, V(b['u'], b['v'], w_exit - 3)))]
+        if not b.get('thread'):
+            continue
+        dia, dep = insert_of(P, b['thread'])
+        rel = P['relief_m25'] if b['thread'] == 'M2.5' else P['relief_m2']
+        cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(b['u'], b['v'], b['w1'] - dep))),
+                 T.shape(Part.makeCylinder(rel / 2, dep + P['relief_depth'], V(b['u'], b['v'], b['w1'] - dep - P['relief_depth'])))]
+    dw0 = L['deck']['w'][0]
+    for r_ in L['deck_ribs']:      # deck supports on the walls: on your ledges, beside the detour, over battery/Pi
+        u0 = r_['u'] - r_['sg'] * 1.0; u1 = r_['u'] + r_['sg'] * r_['ext']
+        w0 = r_['w0'] if r_['w0'] is not None else dw0 - 80
+        blk = T.shape(Part.makeBox(abs(u1 - u0), 10.0, dw0 - w0, V(min(u0, u1), r_['v'] - 5.0, w0)))
+        if r_['w0'] is None:
+            blk = blk.common(floor_clip)
+        solids.append(blk)
+        uc = r_['u'] + r_['sg'] * min(3.6, r_['ext'] / 2)
+        dia, dep = insert_of(P, 'M2.5')
+        cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(uc, r_['v'], dw0 - dep))),
+                 T.shape(Part.makeCylinder(P['relief_m25'] / 2, dep + P['relief_depth'], V(uc, r_['v'], dw0 - dep - P['relief_depth'])))]
+        L['deck_posts'] = L['deck_posts'] + [(uc, r_['v'])]
+    pl = L['plug']
+    cuts.append(Part.makeCylinder(P['plug_hole_d'] / 2, 12 * s, V(pl['x'], L['yb'] - 2, pl['z']), V(0, 1, 0)))
+    nb = base.cut(ko).fuse(solids).cut(cuts)
+    nb = redrill_pins(nb, s, P['keep_pin_d']).removeSplitter()
+    doc.removeObject(ref_b.Name)
+    case_bottom = feat('case_bottom', nb, (0.25, 0.25, 0.27), 0, bottom)
+    step('base done')
+
+    # ---------------- lower deck (flat sheet in T), shaped to the inner walls at its height
+    step('lower deck')
+    dw0, dw1 = L['deck']['w']
+    Tm = T.inv.toMatrix()
+    bl = base.copy(); bl.transformShape(Tm)                      # your walls, in T
+    vf, vb = L['deck']['v_front'] - 2.0, L['deck']['v_back']
+    slab = Part.makeBox(L['xr'] - L['xl'] + 4.0, vb - vf, dw1 - dw0, V(L['xl'] - 2.0, vf, dw0))
+    pcs = slab.cut(bl).Solids
+    probe = V(L['cx'], L['kb']['t'][1], (dw0 + dw1) / 2)
+    pcs = [p for p in pcs if p.isInside(probe, 0.01, True)] or sorted(slab.cut(bl).Solids, key=lambda p: -p.Volume)[:1]
+    dp = pcs[0]
+    c = P['deck_clear']
+    # the inner front face at deck height (ignore the recesses in it): innermost hit of rays going forward
+    wm = (dw0 + dw1) / 2; hits = []
+    for i in range(25):
+        u_ = L['xl'] + 30 + i * (L['xr'] - L['xl'] - 60) / 24
+        r = ray(dp, V(u_, L['kb']['t'][1], wm), V(u_, vf - 1, wm))
+        if r:
+            hits.append(L['kb']['t'][1] - r[0][1])
+    v_clip = max(hits) if hits else vf
+    # clip to the straight inner faces so nothing pokes into wall openings/recesses, then erode by c
+    dp = dp.common(Part.makeBox(L['xr'] - L['xl'], vb - v_clip, 10, V(L['xl'], v_clip, dw0 - 5)))
+    er = dp
+    for du, dv in ((c, 0), (-c, 0), (0, c), (0, -c), (0.7 * c, 0.7 * c), (-0.7 * c, 0.7 * c), (0.7 * c, -0.7 * c), (-0.7 * c, -0.7 * c)):
+        t_ = dp.copy(); t_.translate(V(du, dv, 0)); er = er.common(t_)
+    deck_l = er.removeSplitter()
+    if len(deck_l.Solids) > 1:
+        deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
+    deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
+                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']])
+    deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
+    step('deck done', fit=True)
+
+    # ---------------- lid: ledge out, bezel pocket, bosses, Modos cut-outs
+    step('lid: removing the rear ledge, cutting the bezel pocket, adding bosses')
+    wl0, wl1 = M['lid_wall'][0] * s, M['lid_wall'][1] * s
+    ly0, ly1, lw = M['lid_ledge']
+    v0 = T.v_at(ly0 * s, 3.0) - 0.5; v1 = T.v_at(ly1 * s, 3.0)
+    lcut = [T.shape(Part.makeBox(wl1 - wl0, v1 - v0, lw * s + 1, V(wl0, v0, -1)))]
+    br = L['bezel']['rect']; bw0, bw1 = L['bezel']['w']
+    lcut.append(T.shape(Part.makeBox(br[2] - br[0] + 0.6, br[3] - br[1] + 0.6, bw1 - bw0 + 1.0, V(br[0] - 0.3, br[1] - 0.3, bw0 - 1.0))))
+    nt = top.cut(lcut)
+
+    def skin(u, v, w_from):
+        rr = ray(nt, T.g(u, v, w_from), T.g(u, v, w_from + 40))
+        return (w_from + rr[0][0]) if rr else None
+
+    lsol, lc2 = [], []
+    for kind, pts, w0f, od, thread in (
+            ('bezel', L['bezel_screws'], lambda: bw1, 6.0, 'M2'),
+            ('mb', L['mb_holes'], lambda: L['mb_pcb_top'], 5.5, 'M2'),
+            ('pad', L['panel_pads'], lambda: L['panel']['t'][2] + 0.3, 5.0, None),
+            ('guide', L['adapter_guides'], lambda: L['board_bot'] - 0.5, 2.5, None)):
+        for (u_, v_) in pts:
+            w0 = w0f()
+            ws = skin(u_, v_, w0 + 0.05)
+            if ws is None:
+                L['notes'].append('no lid skin above %s boss at (%.1f, %.1f)' % (kind, u_, v_)); continue
+            lsol.append(T.shape(Part.makeCylinder(od / 2, ws + 1.0 - w0, V(u_, v_, w0))))
+            if thread:
+                dia, dep = insert_of(P, thread)
+                lc2 += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(u_, v_, w0 - 0.2))),
+                        T.shape(Part.makeCylinder((P['relief_m2']) / 2, dep + P['relief_depth'], V(u_, v_, w0)))]
+    # Modos: USB-C slot through the right wall, button strip + LED window through the skin
+    uc = L['usb_cut']
+    lc2.append(T.shape(Part.makeBox(30, uc[2] - uc[0], uc[3] - uc[1], V(L['mb_box'][3] - 2, uc[0], uc[1]))))
+    bc_ = L['btn_cut']
+    lc2.append(T.shape(Part.makeBox(bc_[2] - bc_[0], bc_[3] - bc_[1], 30, V(bc_[0], bc_[1], L['mb_box'][5] - 1))))
+    le = L['led_cut']
+    lc2.append(T.shape(Part.makeBox(le[2] - le[0], le[3] - le[1], 30, V(le[0], le[1], L['mb_box'][5] - 1))))
+    nt = nt.fuse(lsol).cut(lc2)
+    nt = redrill_pins(nt, s, P['keep_pin_d']).removeSplitter()
+    doc.removeObject(ref_t.Name)
+    case_top = feat('case_top', nt, (0.30, 0.30, 0.33), 0, lid)
+
+    # bezel (FR4/steel, flat in T)
+    bez = Part.makeBox(br[2] - br[0], br[3] - br[1], bw1 - bw0, V(br[0], br[1], bw0))
+    w_ = L['window']
+    bez = bez.cut(Part.makeBox(w_[2] - w_[0], w_[3] - w_[1], 10, V(w_[0], w_[1], bw0 - 5)))
+    bez = bez.cut([Part.makeCylinder(1.1, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']])
+    bezel_local = bez
+    bezel = feat('lid_bezel', T.shape(bez), (0.15, 0.30, 0.15), 0, lid)
+    step('lid done', fit=True)
+
+    a = P['lid_angle'] or 0.0
+    ay, az = M['hinge_axis'][0] * s, M['hinge_axis'][1] * s
+    lid.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), -a), V(0, ay, az))
+    doc.recompute()
+
+    if export:
+        os.makedirs(OUT, exist_ok=True)
+        for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel')):
+            o.Shape.exportStep(os.path.join(OUT, n + '.step'))
+            o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
+        write_bezel_dxf(L, os.path.join(OUT, 'bezel.dxf'))
+        deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
+        write_face_dxf(deck_l, dw0, os.path.join(OUT, 'deck_plate.dxf'))
+        try:
+            import Import
+            Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
+        except Exception as e:
+            App.Console.PrintWarning('assembly export failed: %s\n' % e)
+        doc.saveAs(os.path.join(HERE, 'inktop.FCStd'))
+        write_report(L)
+        step('exported to %s' % OUT)
+    step('build took %.0f s' % (time.time() - t0), fit=True)
+    if check:
+        import check_case as C
+        importlib.reload(C)
+        C.check(doc, L)
+    return doc, L
+
+
+def write_face_dxf(shape_local, w, path):
+    """R12 DXF of the face of a flat part lying at height w in T (x = across, y = up the slope)"""
+    f = max([f for f in shape_local.Faces if abs(f.CenterOfMass.z - w) < 1e-4 and abs(f.normalAt(0, 0).z) > 0.999],
+            key=lambda f: f.Area)
+    bb = f.BoundBox; ox, oy = bb.XMin, bb.YMin
+    ents = []
+    for e in f.Edges:
+        cu = e.Curve
+        if 'Circle' in str(type(cu)) and e.isClosed():
+            ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (cu.Center.x - ox, cu.Center.y - oy, cu.Radius))
+            continue
+        pts = e.discretize(Deflection=0.01) if 'Line' not in str(type(cu)) else [e.Vertexes[0].Point, e.Vertexes[-1].Point]
+        for a, b in zip(pts, pts[1:]):
+            ents.append('0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a.x - ox, a.y - oy, b.x - ox, b.y - oy))
+    open(path, 'w').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+
+
+def write_bezel_dxf(L, path):
+    """R12 DXF in the bezel's own plane: x = across, y = up the slope from the bezel's front edge"""
+    br = L['bezel']['rect']; w = L['window']
+    ox, oy = br[0], br[1]
+    ents = []
+
+    def rect(x0, y0, x1, y1):
+        pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+        for (a, b), (c, d) in zip(pts, pts[1:]):
+            ents.append('0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a - ox, b - oy, c - ox, d - oy))
+    rect(*br); rect(*w)
+    for (u, v) in L['bezel_screws']:
+        ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n1.1\n' % (u - ox, v - oy))
+    open(path, 'w').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+
+
+def write_report(L):
+    lines = ['# Inktop round 3 -- your case, scaled', '', '```', describe(L), '```', '',
+             '| item | value |', '|---|---|',
+             '| scale | %.2f |' % L['s'],
+             '| keyboard PCB bottom (w, below parting) | %.2f |' % L['kb_w'],
+             '| lid boards need (w) | %.2f |' % L['lid_need_w'],
+             '| lid skin plateau (w) | %.2f |' % (M['lid_skin'] * L['s']),
+             '| bezel | %.1f x %.1f x %.1f |' % (L['bezel']['rect'][2] - L['bezel']['rect'][0],
+                                                 L['bezel']['rect'][3] - L['bezel']['rect'][1], L['P']['bezel_t'])]
+    lines += ['', '## Keyboard plate mounts (M2.5 F-F hex standoffs, 5 mm AF)', '',
+              '| hole | x | row | space under plate | standoff | fitted |', '|---|---|---|---|---|---|']
+    for m in L.get('plate_mounts', []):
+        hx, hy = PARTS['kb']['plate_holes'][m['i']]
+        lines.append('| %d | %+.1f | %s | %.1f | %s | %s |' % (m['i'], hx, 'front' if hy < 0 else 'back', m['h'],
+                     ('%d mm' % m['L']) if m['L'] else '—', 'yes' if m['populated'] else 'spare'))
+    lines += ['', '## Width room (mm that could come out, per constraint)', '']
+    lines += ['- %s: %.1f' % kv for kv in L.get('width_room', {}).items()]
+    lines += ['- **taken: %.1f** (most %.1f)' % (L['squeeze'], L.get('width_room_max', 0))]
+    if L['notes']:
+        lines += ['', '## Notes'] + ['- ' + n for n in L['notes']]
+    open(os.path.join(OUT, 'report.md'), 'w').write('\n'.join(lines) + '\n')
+
+
+if __name__ == '__main__':
+    print(describe(compute()))

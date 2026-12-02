@@ -1,0 +1,137 @@
+> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
+
+# Inktop case – round 3 (your case parts, scaled)
+
+## Status (2026-11-28, round 3)
+- **Uses your parts:** `Body_cleaned_v3_novoids.step` (base) + `LCD-Frame_v2.step` (lid), scaled **uniformly by 1.17** about their own origin, so the hinge keeps its shape and its ~111° stop. Case 292.5 × 212.9 before the width squeeze (282.0 × 212.9 now, see below), closed about 31.6 mm at the front and 61.3 at the back (wedge).
+- What sets 1.17: battery cells under the hinge shelf (1.165), base depth for keyboard + detour + battery (1.158), lid depth for the panel + FPC fold (1.136). The width has about 50 mm of slack to squeeze in a later round.
+- **Layout follows your wedge** (6.19° parting slope). Keyboard and detour are tilted parallel to it, keys level with each other, caps 1 mm under the lid face. The battery (back-left, barrel jack through the back wall) and Pi placeholder (back-right) sit flat behind them, with the daughterboard between. The detour can't sit on a raised deck over the battery (that would need scale ≈1.5); the lower deck (below) sits flush with the wall tops instead.
+- Lid: bezel sits flush in a pocket in the lid's bottom face. Panel on it, FPC edge toward the hinge. Modos board against the right wall (USB-C slot, button strip, LED window), mega adapter left of it. Your rear ledge inside the lid was removed to make room for the panel.
+- **Keycaps:** switches are Outemu low-profile blues (MX stem). The layout plans for **Cherry-profile caps** (R1 ≈ 9.4 mm, `cap_extra=4.4` over the modelled 5.5 mm low-profile caps, margin included). Low-profile caps are the backup and just get more clearance. Keyboard and detour are 4.4 mm lower; the floor gets a pocket up to 1.8 mm deep under the switch pins (≥2 mm floor left). The cyan `ENVELOPE_planned_caps` solid stands in for the tall caps in the clash check. Check that a real cap's skirt doesn't reach more than ~4.9 mm below the stem top, or it will hit the plate before the switch bottoms out.
+- Pin bores re-drilled at Ø3.05 after scaling (`keep_pin_d`), so a standard 3 mm pin still fits.
+- The EC11 is cut out of the detour model (keyswitch assumed).
+- **Clash check:** none closed. Lid sweep clean to 111°; from 120° it's your hinge's opening stop.
+- **Width squeeze (round 3b):** 10.5 mm out, half of the 21.2 mm that would fit. The limit is the keyboard against the chamfered front corners of the base with 1 mm clearance. The other limits: lid 43.0, back row 51.6, deck posts 35.4. Only the slab between x 36 and 214 (scale 1) is narrowed (×0.95); both ends, including the hinge knuckles, pins, side port and corners, move rigidly and keep their exact shape. All bosses, inserts, pockets and cut-outs are built after the squeeze, so none of them distort. Case now **282.0 × 212.9**.
+- **Lower deck:** a flat sheet parallel to the parting face, top flush with the wall tops. Its outline comes from your inner walls at deck height (clipped clear of the recesses in the front wall, 0.3 mm clearance). It has openings for the keyboard caps, detour caps, the detour key that replaces the EC11, and the OLED. Supports: see below. It clears the battery cells by 1.7 mm; Cherry caps stand 0.5 mm above it. Laser file: `out_wedge/deck_plate.dxf`. A thinner steel sheet keeps the top flush and just raises its underside.
+- **Keyboard is plate-mounted** (round 3c). Every plate hole (3 per corner group: x ±37.6 / ±53.0 / ±66.8) has a printed boss carrying a stock M2.5 F-F hex standoff (5 mm AF). The PCB edge is 3.85 mm from each hole, so standoffs pass it with about 1 mm to spare. Front row: 4 mm standoffs on 1.8 mm bosses. Back row: 12 mm on 1.0 mm bosses. One screw goes down through the plate, one comes up through the floor (counterbored), so there are no inserts in the thin front floor. Middle holes are fitted by default (`kb_plate_mounts='middle'`); the others are spares for tuning the spring. The PCB-ear board-mount bosses are gone. Table in `out_wedge/report.md`.
+- **Deck supports:** ribs rise from your side ledges (2 per side) and front-corner ledges (1 per side) to the deck, plus wall columns beside the detour, wall tabs over the battery/Pi, and 2 posts in the back row. All take M2.5 heat-set inserts.
+- Your `Body_cleaned_v3_novoids.step` is flagged invalid by OpenCascade straight from the file (before any scaling). Booleans on it still work, but your CAD might want to repair it.
+- **On hold:** lid-to-base cabling + panel FPC fold (the FPC is excluded from the clash check), Pi port cut-outs, daughterboard spot/USB.
+
+## Next: mechanical fit test (printing 2026-11-28)
+- Lid printed at 45° on the 256 printer (`print/inktop_lid_45deg`), base flat on the large printer (`print/inktop_base`), both PLA (fit-test only, since PLA softens around 55–60 °C). Deck and bezel laser-cut in matte cardboard from the DXFs.
+- Check:
+  - hinge pins (Ø3 in Ø3.05 bores) and the 111° opening
+  - keyboard plate on its standoffs, and Cherry cap clearance to the lid
+  - deck on its ribs and tabs (card thickness vs the ~1.3 mm gap to the bezel)
+  - bezel in its pocket, and the panel and Modos board in the lid
+  - battery and Pi fit
+  - insert pocket sizes
+  - USB-C, button and LED openings line up
+- Bring back the measured fixes. Then pick up: on-hold items, power switch, light pipe.
+
+## To do later
+- Power switch (place + cut-out).
+- Light pipe from the battery board's level LEDs up to the deck (needs the LED positions on the battery board).
+
+## Round 3 files
+| file | what |
+|---|---|
+| `inktop_wedge.py` | layout + build (params at the top, `run()` builds, exports, checks) |
+| `inktop_wedge_check.py` | clash check + lid sweep |
+| `inktop_wedge.FCStd` | assembly with your scaled parts modified (bosses, inserts, cut-outs) |
+| `out_wedge/case_bottom.*`, `case_top.*` | printed parts (STEP/STL) |
+| `out_wedge/lid_bezel.*`, `bezel.dxf` | bezel (DXF in its own plane) |
+| `out_wedge/inktop_wedge_assembly.step` | whole assembly for Onshape |
+| `out_wedge/report.md`, `interference.md` | numbers + clash list |
+| `out_wedge/deck_plate.step`, `deck_plate.dxf` | lower deck (DXF in its own plane) |
+| `claude_bridge.FCMacro` | run once in FreeCAD so Claude's build runs live in your GUI |
+
+Rebuild: `freecadcmd -c "import sys; sys.path.insert(0,'.'); import inktop_wedge as W; W.run()"` from this folder, or in the GUI via the bridge. Board STEPs are cached as BREP in `../steps/.brep_cache` (delete it to re-read).
+
+---
+
+# Round 2 (superseded; files kept)
+
+## Status (2026-11-27, round 2c)
+- Full FR4 deck, detour with a keyswitch, and the hinge copied from your reference body. Case 235.7 × 193.3, closed 69.0 mm, lid opens about 111° (kept for now).
+- **Next:** measurement corrections from checking the real parts. Then lid-to-base cabling and the FPC fold, Pi port cut-outs, the daughterboard's spot and USB, and a detour STEP with the keyswitch.
+- **Parked:** overall thickness, and the battery boss vs the 2×9 header.
+- **Rebuild:** with FreeCAD open, run `/tmp/.mount_FreeCA*/usr/bin/freecadcmd inktop_case.FCMacro`, then `... inktop_interference.py`, then `python3 inktop_check.py`.
+
+## Open these
+| file | what |
+|---|---|
+| `inktop_case.FCStd` | **FreeCAD assembly.** It has the printed bottom and top, the FR4 deck, the FR4 bezel, spacers and nuts, placeholders, and every board/panel STEP placed inside. Built with FreeCAD 1.1.4. |
+| `inktop_case_clashes.FCStd` | The same assembly plus red `CLASH_*` solids wherever two real solids overlap. |
+| `out/inktop_assembly.step` | The whole assembly as one STEP, for Onshape. |
+| `out/case_bottom.step/.stl`, `out/case_top.step/.stl` | The two printed parts. |
+| `out/deck_plate_full.dxf`, `out/bezel_FR4.dxf` | Laser files for the FR4 parts (mm). |
+| `out/interference.md` | Clash list from the real geometry. |
+| `out/report_*.md`, `out/top_*.svg`, `out/side_*.svg` | Height stack and plan/side previews for each variant. |
+
+The FCStd is built headless, so all parts are grey. To get colours, run `inktop_case.FCMacro` from FreeCAD's Macro menu; it rebuilds the document with colours.
+
+## Changing it
+1. Edit `PARAMS` in `inktop_layout.py`, or put `OVERRIDES` at the top of the macro.
+2. Run the macro. It rebuilds everything and re-exports.
+3. Optionally run `freecadcmd inktop_interference.py` for the clash list.
+4. Run `python3 inktop_check.py` for the DXFs and SVGs (no FreeCAD needed).
+
+Useful switches:
+- `deck_style='full'|'partial'`
+- `detour_top='switch'|'knob'`
+- `detour_mode='deck'|'rear_strip'`
+- `lid_angle=110` (view only; opens the lid)
+- `kb_plate_mounts=[...]` uses a subset of the 12 plate screws, to tune springiness
+
+## What changed from round 1
+- **Full-size FR4 deck** (default):
+  - The keyboard PCB drops through a cut-out and sits flush with the deck. The cut-out has notches for the 4 PCB ears.
+  - The plate screws down onto the deck from above at all 12 plate holes, using M2.5 screws, 2.2 mm spacers and nuts under the deck.
+  - The deck sits on 14 posts with M2.5 heat-set inserts.
+  - The partial deck (board-mount from below) is still available as `deck_style='partial'`.
+- **Detour uses a keyswitch instead of the EC11**: the base drops from 65.7 mm to 53.3 mm, so the closed total is 69 mm instead of 81 mm.
+- **Heat-set insert pockets** replace the PEM pockets:
+  - M2.5: Ø3.6 × 4.5 mm deep
+  - M2: Ø3.2 × 3.5 mm deep
+  - Tune them with `insert_m25` / `insert_m2`.
+- **FR4 bezel** with a DXF.
+- **Real Modos board (`mb_r1p3_with_parts.step`)**:
+  - It sits against the lid's right wall. USB-C comes out through a 12 × 7 mm slot in the right wall.
+  - The three side buttons are reached through a cut-out in the lid back, in the strip between the buttons and the wall. The two LEDs get their own small window.
+  - The 50-pin and 16-pin FPC connectors face left, toward the mega adapter.
+  - The right-middle bezel screw was dropped because the board now uses that edge.
+- **Keyboard daughterboard placeholder** (16 × 40 × 6) in the gap between battery and Pi, on 2 M2 bosses.
+
+## Open problems
+1. **Thickness** (parked). The 18650 stack sets the deck at 33 mm. The keyboard keycaps are at 48.7 and the detour keycaps at 52.3, so the base is 53.3 and the closed total is 69 mm. The walls rise 18.7 mm above the deck to clear the detour keys.
+2. **Keyboard plate screws are only 1.5 mm outside the PCB edge.** In the deck they become U-notches that open into the cut-out. The nut under the deck sits partly under the PCB edge, which works because the PCB is flush with the deck and nothing is below it there. Tightening the screws pulls the plate down onto the spacers, and the spacers press partly on the PCB edge. Check that no PCB parts sit within about 2.5 mm of the edge at those 12 points.
+3. **Battery boss at hole (18.85, 5.8) vs the 2×9 header** (parked). It is D-cut, which leaves about 0.25 mm of wall next to the insert.
+4. **The panel FPC is modelled unfolded** and shows as a clash through the lid's back wall. It really folds 180° behind the panel within the 4 mm `fpc_bend` allowance. That fold, and the FPC route to the mega adapter, are not modelled.
+5. **Mega adapter has no mounting holes.** It has 4 locating posts; use VHB. Its FPC stubs in the STEP are vertical (10.6 mm), which is not how the real cables lie.
+6. **Lid thickness is 15.7 mm**, set by the mega adapter's connectors (7.6 mm) behind the panel. The Modos board's parts are 6.1 mm.
+7. **Lid-to-base cabling, Pi port cutouts, and the daughterboard's position and USB** are not done yet.
+8. The battery board sits on its bosses with a 0.1 mm overlap in the clash check. That's just the board's bottom parts touching the boss tops; harmless.
+
+## Round 2b: hinges and reference-body cleanup
+- **Reference bodies:** the two "voids" in `Body_cleaned_v2` and `v3` were zero-volume slivers in the right wall, not decoration pockets. Cleaned copies (originals untouched):
+  - `../steps/Body_cleaned_v2 - Part 1_novoids.step`
+  - `../../Body_cleaned_v3_novoids.step`
+- **Your reference body already has a hinge:**
+  - Ø12 knuckles about 4.2 mm wide, four per side (x 0–29 and 221–250), each with a matching Ø12.1 clearance gap.
+  - Ø3.04 pin. The axis is about 7 mm in from the back and 6 mm below the top.
+  - A Ø12.1 relief channel runs between the two hinge sets.
+- **The case now uses that hinge** (round 2c). Parameters are the `hinge_*` entries in `PARAMS`:
+  - The axis is 7 mm in from the base back face and 6 mm below the parting line.
+  - Each end has 4 base knuckles (4.0 mm, 8.333 pitch) interleaved with 3 lid knuckles (4.1 mm), with 0.117 mm axial gaps. Ø3.05 pin through the end set, with a Ø6 × 2 counterbore for the head on the outside.
+  - Between the two ends, a Ø12 lid "spine" runs in a Ø12.125 channel in the base. It's hollowed to Ø8 as a future cable route; set `hinge_spine_bore=0` for solid.
+  - At the back, the base drops to a hinge bar (with a shelf under the channel). The lid comes down to the axis in a "beak" in front of it, and the lid's back face is 2.5 mm in front of the axis, as in your LCD frame.
+- **What that changed:**
+  - The lid can't reach past the axis, so the base sticks out 9.5 mm behind the lid. The base is now 193.3 deep (was 184.7); the lid is 183.8.
+  - The detour moved forward to stay in front of the hinge strip.
+  - The FR4 bezel stops at the hinge strip, at y 179.3. The DXF is updated.
+- **Opening limit is about 111°.** The lid's web hits the top-back corner of the base lip. Your reference geometry stops in about the same place. Rounding or lowering that lip would let it open further.
+- **Lid sweep check** (`inktop_interference.py`, 0–150°): no case_top/case_bottom contact up to 110°, and from 130° on it's the opening stop described above. The other hits come from STEP models that don't match the real build:
+  - At 0–20°, the detour STEP still contains the EC11 encoder, not the keyswitch the layout assumes.
+  - From 110°, the panel's FPC is modelled flat, so it sticks out behind the lid and swings into the base. Folded, it would sit behind the panel.

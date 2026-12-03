@@ -48,7 +48,7 @@ Pockets: **M2.5 Ø3.6 × 4.5 deep**, **M2 Ø3.2 × 3.5 deep** (`insert_m25` / `i
 |---|---|---|---|
 | M2.5 × 6 pan or socket head | battery board → inserts | 4 | 1.6 PCB |
 | M2.5 × 6 pan or socket head | Pi 4 → inserts | 4 | 1.4 PCB on 3 mm printed bosses |
-| **M2.5 × 6 countersunk 90°** (DIN 965 / ISO 10642) | steel deck → supports | 12 | only ~1.3 mm between the deck and the bezel when closed, so heads must be flush. Countersink the 12 deck holes (see steel notes) |
+| **M2.5 × 6 countersunk 90°** (DIN 965 / ISO 10642) | steel deck → supports | 12 | only ~1.3 mm between the deck and the bezel when closed, so heads must be flush. Countersink the 12 deck holes (see Assembly notes) |
 | **M2 × 5 countersunk 90°** (DIN 965 / ISO 10642) | steel bezel → lid inserts | 5 | the heads face the deck when the lid is closed, so flush again. Countersink the 5 bezel holes |
 | M2 × 4 low or pan head | Modos board → lid inserts, from the panel side | 3 | 0.88 PCB. Head must stay under 2.5 mm (the gap to the panel back). Fit the board before the panel |
 | M2 × 5 pan head | detour → inserts | 4 | 1.6 PCB |
@@ -109,7 +109,30 @@ One line per part to buy or make. "Buy" adds spares for the small parts that get
 | 17 | VHB / double-sided foam tape | small piece | 1 |
 | 18 | Rubber feet, ~10 mm stick-on (optional) | 4 | 4 |
 
-Tools: 90° countersink bit for steel, heat-set insert tip for the iron.
+### Tools
+| tool | for | notes |
+|---|---|---|
+| 90° **zero-flute (cross-hole) countersink**, ~6 mm (1/4") body, HSS or cobalt | countersinking the steel deck and bezel | must be **90°** to match metric flat heads (82° is imperial, 100° is aircraft). Zero-flute chatters much less in thin sheet than 3-flute. A spare is cheap. The common #1 size (cuts about 5/32" to 13/32", i.e. 4 to 10 mm) is right for the M2.5 countersinks (Ø4.7) but at its lower limit for the M2 ones (Ø3.8): test on the coupon |
+| Drill press with depth stop | the same | a hand drill won't give even depths |
+| Cutting oil | the same | |
+| Deburring tool | back side of the countersunk holes, laser edges | |
+| Soldering iron with heat-set insert tips (M2, M2.5) | inserts | ~200–220 °C in PLA, hotter for PETG/ASA |
+| Hex/Phillips drivers for M2 and M2.5 | assembly | |
+
+Optional: a microstop countersink cage gives very repeatable depth, but most of its cutters are 100°, so you'd have to find a 90° one.
+
+## Assembly notes
+
+### Countersinking the steel deck and bezel
+Do this after laser cutting, before any finish or Kapton. There are 12 holes in the deck (M2.5, Ø2.7) and 5 in the bezel (M2, Ø2.2).
+1. Laser-cut a test coupon from the same sheet with two Ø2.7 and two Ø2.2 holes.
+2. Put the zero-flute countersink in the drill press. Run it slow (a few hundred rpm) with cutting oil. Clamp the work down; don't hold it by hand. The laser holes guide the cutter.
+3. On the coupon, set the depth stop until an M2.5 × 6 countersunk screw sits flush or a hair under (about 1.0 mm deep, Ø4.7 at the surface). Note the setting. Repeat for M2 (about 0.8 mm deep, Ø3.8).
+4. Cut all the holes at those settings. Check each with a screw as you go.
+5. Deburr the back side of each hole.
+6. Then apply the finish (clear coat or oil), then the Kapton (deck underside over the battery and Pi; bezel back along the panel FPC edge).
+
+Don't dimple instead. Dimple dies are for thin sheet (about 1 mm or less), most are 100°, and at 1.5 mm steel they need a press. The cone would also stick out under the deck into the supports.
 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).

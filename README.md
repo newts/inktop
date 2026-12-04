@@ -34,7 +34,7 @@ Fasteners and small parts for one build, counted from `cad/build_case.py` as of 
 Screw lengths come from the stack-up (sheet or PCB thickness + insert depth). Each insert pocket has a 4 mm relief hole under it, so 1 mm longer still works, but shorter won't hold.
 
 ### Heat-set inserts
-Pockets: **M2.5 Ø3.6 × 4.5 deep**, **M2 Ø3.2 × 3.5 deep** (`insert_m25` / `insert_m2`). These suit the common short inserts (M2.5 × 4, M2 × 3), and the fit test confirmed them.
+Pockets: **M2.5 Ø3.6 × 4.5 deep**, **M2 Ø3.2 × 3.5 deep** (`insert_m25` / `insert_m2`). **Not tested with real inserts yet**: the round 3 fit test only checked hole alignment and clearances. Choose the inserts, then set `insert_m25` / `insert_m2` to their datasheet hole. McMaster's tapered brass inserts are 94180A307 (M2, 2.9 long, 3.0 hole) and 94180A321 (M2.5, 3.4 installed length; check its hole on the product page). The CNC Kitchen / Ruthex style M2 (3.0 long, 3.2 hole) already matches the M2 pocket; their M2.5 wants a 4.0 hole, which would leave the Pi bosses (6.0 OD) with only 1.0 mm of wall.
 
 | insert | where | qty |
 |---|---|---|
@@ -92,8 +92,8 @@ One line per part to buy or make. "Buy" adds spares for the small parts that get
 |---|---|---|---|
 | 1 | Deck plate, 1.5 mm steel, laser-cut from `deck_plate.dxf` (~272 × 187), 12 holes countersunk for M2.5 | 1 | 1 |
 | 2 | Bezel, 1.5 mm steel, laser-cut from `bezel.dxf` (~269 × 186), 5 holes countersunk for M2 | 1 | 1 |
-| 3 | Heat-set insert, M2.5, ~4 long, for a Ø3.6 hole | 20 | 25 |
-| 4 | Heat-set insert, M2, ~3 long, for a Ø3.2 hole | 14 | 20 |
+| 3 | Heat-set insert, M2.5 (pocket to match the chosen insert) | 20 | 25 |
+| 4 | Heat-set insert, M2 (pocket to match the chosen insert) | 14 | 20 |
 | 5 | Screw M2.5 × 6, countersunk 90° | 12 | 15 |
 | 6 | Screw M2.5 × 6, pan or socket head | 8 | 10 |
 | 7 | Screw M2.5 × 5, button head (ISO 7380) | 4 | 6 |

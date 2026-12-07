@@ -51,6 +51,32 @@ Rebuild: `freecadcmd -c "import sys; sys.path.insert(0,'.'); import inktop_wedge
 
 ---
 
+## Scanned parts (2026-12-06)
+
+Measured from the 600 dpi scans in `docs/scans/`; source is `cad/boards/make_scanned_parts.py`. Outlines and holes are good to about ±0.2 mm. A flatbed scan can't show heights, so those are estimates to check with calipers. Overlays: `docs/images/*_model_vs_scan.png`.
+
+- **Modos switch board "CYS_5key_004" with its taped buttons** (`switch_board_cys5key.step/.stl`, one part)
+  - The board is 50.0 × 19.8 mm. Four Ø2.3 holes (M2) sit 1.65 mm in from the ends and 1.6 mm in from the long edges, a 46.7 × 16.6 pattern.
+  - Five 5.2 mm tact switches (Power, Menu, +, −, Exit), 8.5 mm pitch, centred 11.45 mm from the connector edge. Power is the one with the yellow top.
+  - G/R LEDs left of Power.
+  - The 8-pin 1.25 mm right-angle header is very low profile, centred on the connector edge (15.6 wide, 4.9 deep). The cable leaves straight out of that edge.
+  - **Buttons:** five discrete caps on black tape. Back to front the stack is board | switches | button flanges | tape | plate, with the caps poking through the plate. The tape only holds the buttons in the plate when the board is off. Each button sits on its switch centre; on the loose tape they measured 8.3 pitch, but the plate holes set the real positions.
+  - **Cap diameter (the critical one):** 4.96 ±0.06 mm. The flat face is 4.42 mm, and the edge is rounded about 0.3 mm. That comes from an edge fit on all 15 caps in 3 scans. Plate holes about 5.3–5.4 for a free fit.
+  - **Only 4 caps are fitted.** The newer Modos board has 4 buttons, so the cap at the long-tape end (over Power) is left off. The tape keeps all 5 holes.
+  - Flange Ø7.0. The tape is 49.1 × 15.6 with Ø5.5 holes and runs 12.3 mm past the first button and 3.5 mm past the last.
+  - Estimated: PCB 1.6, switch tops 1.5 above the PCB, header 1.5 tall, flange 1.0 thick, cap 2.5 proud of the flange, tape 0.15 thick.
+- **Pi 4 aluminium case** (`pi4_case_alu.step`)
+  - The envelope over the fin tips is 89.5 × 58.2 × 25.5. It splits 9.65 mm up from the bottom face.
+  - The bottom face has the 4 screw holes, in the Pi pattern of 58 × 49. They're 7.0 mm from the SD-card end and centred across the width.
+  - Side ports land on the Pi 4 port positions plus 3.5 mm from the SD end, to within 0.2 mm. That puts the Pi's SD edge 3.5 mm in and the PCB top 6.35 mm above the bottom face.
+  - Not from scans: the GPIO slot on top is approximate, and the USB/Ethernet end openings come from the Pi 4 drawing, since that end wasn't scanned. Fins aren't modelled.
+  - Model frame: origin at the SD end, port side, bottom face; +X toward USB, +Y toward GPIO.
+
+## To check: Modos board revision
+
+- `cad/boards/mb_r1p3_with_parts.step` is Glider **R1.3**: 3 side buttons (EVQPUL) at x 82.5, y 32.5 / 43.5 / 54.5, and M2 holes at (0, 0), (77, 48.5), (0, 73). It matches `pcb/mainboard/pcb.kicad_pcb` R1.3 in Modos-Labs/glider exactly, and that's still the newest board in the repo as of 2026-12-06. The Glider 6 case (`case/060`) also has 3 keys at 11 mm pitch.
+- The board in the build is a newer rev with **4 buttons**. Before the lid cut-outs are final, check on the real board that the 3 mounting holes, the outline, the USB-C position and the button strip still match R1.3, and find where the 4th button is.
+
 # Round 2 (superseded; files kept)
 
 ## Status (2026-11-27, round 2c)

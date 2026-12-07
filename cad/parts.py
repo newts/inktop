@@ -182,6 +182,8 @@ PARTS = dict(
             fpc_16p=(-1.95, 3.8, 0.96, 3.18, 16.2, 6.96),
             usb_c=(79.23, 15.93, 0.16, 87.33, 27.27, 5.16),    # right edge, faces +X
             side_buttons=(80.5, 29.3, 0.46, 85.25, 57.7, 5.96),  # 3x EVQPUL, actuate toward +X
+            # NOTE: this STEP is Glider R1.3 (matches Modos-Labs/glider pcb/mainboard R1.3 exactly).
+            # The board in the build is a newer rev with 4 buttons: re-check holes and button strip.
             leds=(76.0, 55.13, 0.96, 77.6, 58.52, 3.96),
             fpga=(13.5, 22.1, 0.96, 30.5, 39.1, 2.51),
             mcu=(45.7, 50.23, 0.96, 61.7, 66.22, 2.46),

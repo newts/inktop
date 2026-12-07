@@ -4,7 +4,8 @@ make_scanned_parts.py  --  CadQuery models of parts measured from 600 dpi flatbe
   python3 make_scanned_parts.py      (needs: pip install cadquery)
 
 Writes, next to this script:
-  modos_buttons_cys5key.step / .stl   Modos button board (silkscreen "CYS_5key_004")
+  switch_board_cys5key.step / .stl    Modos switch board (silkscreen "CYS_5key_004") with its
+                                      taped rubber buttons in front, one part
   pi4_case_alu.step                   black finned aluminium Pi 4 case
 
 Measured 2026-12-06 from the scans (600 dpi = 23.62 px/mm; checked against the ruler).
@@ -17,10 +18,14 @@ import cadquery as cq
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # =============================================================================
-# Modos button board  "CYS_5key_004"
-# Frame: viewed from the button side, connector edge at the bottom.
+# Modos switch board  "CYS_5key_004"  + the taped button set in front of it
+# Frame: viewed from the switch side, connector edge at the bottom.
 #   origin = bottom-left board corner, +X right, +Y up (away from the connector),
-#   Z = 0 at the PCB bottom, buttons point +Z.
+#   Z = 0 at the PCB bottom, switches and buttons point +Z.
+# Stack, back to front: PCB | tact switches | button flanges | tape | plate (caps poke
+# through the plate holes). The tape holds the buttons in the plate when the board is
+# off; it isn't structural. Buttons sit on the switch centres (the plate holes locate
+# them; on the loose tape they measured 8.3 pitch vs 8.5 on the board).
 # =============================================================================
 BB = dict(
     w=50.0, h=19.8,          # board outline (scan: 49.98 x 19.79)
@@ -35,12 +40,21 @@ BB = dict(
     btn_lead_w=8.0,                    # lead tip to lead tip in X
     # G / R status LEDs, left of Power
     led_x=(1.75, 3.85), led_y=11.3, led_size=(1.0, 2.0, 0.6),
-    # 8-pin 1.25 mm pitch right-angle header, opening faces the bottom (connector) edge
-    conn_x0=17.25, conn_w=15.6, conn_d=4.9, conn_h=3.4,  # conn_h EST
+    # 8-pin 1.25 mm pitch right-angle header, very low profile, opening faces the connector edge
+    conn_x0=17.25, conn_w=15.6, conn_d=4.9, conn_h=1.5,  # conn_h EST (low profile)
+    # taped buttons (tape 49.1 x 15.6). CRITICAL dimension = cap_d (goes through the plate):
+    # edge fit on 15 caps in 3 scans: flat face 4.42 +/-0.06, full cap 4.96 +/-0.06 (edge
+    # rounded ~0.3). Plate hole: ~5.3-5.4 for a free fit.
+    cap_d=5.0, cap_edge_r=0.3, cap_h=2.5,   # cap_h EST
+    tape_hole_d=5.5,                        # grey ring around each cap in the scan
+    flange_d=7.0, flange_t=1.0,   # flange behind the plate     EST
+    tape_t=0.15,                  # EST
+    tape_x=(-4.3, 45.5), tape_h=15.6,  # tape runs 12.3 past the first button, 3.5 past the last
+
 )
 
 
-def button_board(P=BB):
+def switch_board(P=BB):
     w, h, t = P['w'], P['h'], P['t']
     pcb = (cq.Workplane('XY').rect(w, h, centered=False).extrude(t)
            .edges('|Z').fillet(P['corner_r']))
@@ -48,7 +62,7 @@ def button_board(P=BB):
              (P['hole_dx'], h - P['hole_dy']), (w - P['hole_dx'], h - P['hole_dy'])]
     pcb = pcb.faces('>Z').workplane(origin=(0, 0, t)).pushPoints(holes).hole(P['hole_d'])
 
-    parts = cq.Assembly(name='modos_buttons_cys5key')
+    parts = cq.Assembly(name='switch_board_cys5key')
     parts.add(pcb, name='pcb', color=cq.Color(0.0, 0.5, 0.35))
 
     sw = None
@@ -64,7 +78,7 @@ def button_board(P=BB):
                 b = b.union(cq.Workplane('XY', origin=(lx, ly, t))
                             .rect((P['btn_lead_w'] - P['btn_body']) / 2, 0.7).extrude(0.2))
         sw = b if sw is None else sw.union(b)
-    parts.add(sw, name='buttons', color=cq.Color(0.75, 0.75, 0.75))
+    parts.add(sw, name='tact_switches', color=cq.Color(0.75, 0.75, 0.75))
 
     lw, ll, lh = P['led_size']
     leds = None
@@ -76,6 +90,21 @@ def button_board(P=BB):
     conn = (cq.Workplane('XY', origin=(P['conn_x0'], 0, t))
             .rect(P['conn_w'], P['conn_d'], centered=False).extrude(P['conn_h']))
     parts.add(conn, name='connector_8p_1.25', color=cq.Color(0.95, 0.93, 0.85))
+
+    # taped buttons: flange rests on the switch plunger
+    zf = t + P['btn_top_h']; zt = zf + P['flange_t']
+    caps = None
+    for x in P['btn_x']:
+        c = (cq.Workplane('XY', origin=(x, P['btn_y'], zf)).circle(P['flange_d'] / 2).extrude(P['flange_t'])
+             .faces('>Z').workplane().circle(P['cap_d'] / 2).extrude(P['cap_h'])
+             .faces('>Z').edges().fillet(P['cap_edge_r']))
+        parts.add(c, name='button_%d' % (P['btn_x'].index(x) + 1), color=cq.Color(0.1, 0.1, 0.1))
+    x0, x1 = P['tape_x']
+    tape = (cq.Workplane('XY', origin=(x0, P['btn_y'] - P['tape_h'] / 2, zt))
+            .rect(x1 - x0, P['tape_h'], centered=False).extrude(P['tape_t']))
+    tape = tape.cut(cq.Workplane('XY', origin=(0, 0, zt - 0.1))
+                    .pushPoints([(x, P['btn_y']) for x in P['btn_x']]).circle(P['tape_hole_d'] / 2).extrude(1))
+    parts.add(tape, name='tape', color=cq.Color(0.05, 0.05, 0.05))
     return parts
 
 
@@ -149,11 +178,11 @@ def pi4_case(P=PC):
 
 
 if __name__ == '__main__':
-    bb = button_board()
-    bb.save(os.path.join(HERE, 'modos_buttons_cys5key.step'))
-    cq.exporters.export(bb.toCompound(), os.path.join(HERE, 'modos_buttons_cys5key.stl'),
+    bb = switch_board()
+    bb.save(os.path.join(HERE, 'switch_board_cys5key.step'))
+    cq.exporters.export(bb.toCompound(), os.path.join(HERE, 'switch_board_cys5key.stl'),
                         tolerance=0.02, angularTolerance=0.1)
     case = pi4_case()
     cq.exporters.export(case, os.path.join(HERE, 'pi4_case_alu.step'))
-    for n in ('modos_buttons_cys5key.step', 'modos_buttons_cys5key.stl', 'pi4_case_alu.step'):
+    for n in ('switch_board_cys5key.step', 'switch_board_cys5key.stl', 'pi4_case_alu.step'):
         print(n, os.path.getsize(os.path.join(HERE, n)), 'bytes')

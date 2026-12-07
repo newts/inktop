@@ -55,13 +55,15 @@ Rebuild: `freecadcmd -c "import sys; sys.path.insert(0,'.'); import inktop_wedge
 
 Measured from the 600 dpi scans in `docs/scans/`; source is `cad/boards/make_scanned_parts.py`. Outlines and holes are good to about ±0.2 mm. A flatbed scan can't show heights, so those are estimates to check with calipers. Overlays: `docs/images/*_model_vs_scan.png`.
 
-- **Modos button board "CYS_5key_004"** (`modos_buttons_cys5key.step/.stl`)
+- **Modos switch board "CYS_5key_004" with its taped buttons** (`switch_board_cys5key.step/.stl`, one part)
   - The board is 50.0 × 19.8 mm. Four Ø2.3 holes (M2) sit 1.65 mm in from the ends and 1.6 mm in from the long edges, a 46.7 × 16.6 pattern.
   - Five 5.2 mm tact switches (Power, Menu, +, −, Exit), 8.5 mm pitch, centred 11.45 mm from the connector edge. Power is the one with the yellow top.
   - G/R LEDs left of Power.
-  - The 8-pin 1.25 mm right-angle header is centred on the connector edge (15.6 wide, 4.9 deep). The cable leaves straight out of that edge.
-  - Estimated: PCB 1.6, switch tops 1.5 above the PCB, header 3.4 tall.
-  - The rubber 5-key strip that came with it was in the scans too, but it isn't modelled.
+  - The 8-pin 1.25 mm right-angle header is very low profile, centred on the connector edge (15.6 wide, 4.9 deep). The cable leaves straight out of that edge.
+  - **Buttons:** five discrete caps on black tape. Back to front the stack is board | switches | button flanges | tape | plate, with the caps poking through the plate. The tape only holds the buttons in the plate when the board is off. Each button sits on its switch centre; on the loose tape they measured 8.3 pitch, but the plate holes set the real positions.
+  - **Cap diameter (the critical one):** 4.96 ±0.06 mm. The flat face is 4.42 mm, and the edge is rounded about 0.3 mm. That comes from an edge fit on all 15 caps in 3 scans. Plate holes about 5.3–5.4 for a free fit.
+  - Flange Ø7.0. The tape is 49.1 × 15.6 with Ø5.5 holes and runs 12.3 mm past the first button and 3.5 mm past the last.
+  - Estimated: PCB 1.6, switch tops 1.5 above the PCB, header 1.5 tall, flange 1.0 thick, cap 2.5 proud of the flange, tape 0.15 thick.
 - **Pi 4 aluminium case** (`pi4_case_alu.step`)
   - The envelope over the fin tips is 89.5 × 58.2 × 25.5. It splits 9.65 mm up from the bottom face.
   - The bottom face has the 4 screw holes, in the Pi pattern of 58 × 49. They're 7.0 mm from the SD-card end and centred across the width.

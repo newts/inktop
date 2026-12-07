@@ -201,6 +201,32 @@ PARTS = dict(
         top=7.58, bottom=0.42,
         holes=[],  # NONE in the model
     ),
+    # Waveshare CM4-IO-BASE-A.  Board frame = the STEP's own frame, unchanged: PCB top face z = 0
+    # (PCB z -1.25..0), +X = the port edge (HDMI0, USB-A stack, RJ45), +Y = the 40-pin header edge,
+    # -X = microSD edge.  Boxes measured in FreeCAD (real solids, 2026-12-07); see boards/cm4_io_base_a.md.
+    cm4=dict(
+        file='cm4_io_base_a.step',
+        boxes=dict(
+            pcb=(-76.48, 0.12, -1.25, 8.28, 55.88, 0.0),
+            header_40p=(-69.42, 50.07, -2.20, -18.84, 54.95, 9.00),   # PI1, top side
+            hdmi0=(-2.52, 1.44, -2.30, 9.48, 16.44, 5.98),            # sticks out 1.2 past +X
+            key1=(-9.52, 0.30, -2.95, -5.92, 9.30, 5.50),
+            df40=(-54.85, 9.89, 0.0, -32.25, 47.22, 2.90),             # 2x DF40HC(3.0) receptacles
+            usb_stack=(-7.80, 20.10, -2.99, 10.40, 35.10, 15.99),      # USB_HOST-2: to be desoldered
+            rj45=(-10.92, 37.60, 0.0, 10.75, 53.73, 13.40),            # RJ1: to be desoldered
+            tf1=(-76.94, 18.14, -3.35, -63.12, 32.59, -1.25),          # microSD, bottom side, -X edge
+            h2=(2.87, 19.47, -3.56, 6.20, 35.73, -1.25),               # bottom-side FPC conn. under the USB stack (HDMI1 FFC?)
+            u10=(-68.89, 3.86, -2.35, -63.95, 6.96, -1.25),
+        ),
+        pcb_t=1.25, w=84.8, d=55.8,
+        bottom=3.56,        # deepest bottom-side part below the PCB top (H2)
+        holes=[(x, y) for x in (-73.1, -15.1) for y in (3.5, 52.5)],         # d3.0, Pi 4 pattern 58 x 49 (M2.5)
+        cm4_holes=[(x, y) for x in (-65.05, -17.05) for y in (12.15, 45.15)],  # d3.0, CM4 pattern 48 x 33
+        cm4_rect=(-68.55, 8.65, -13.55, 48.65),   # CM4 module outline (55 x 40) on its holes
+        cm4_stack=3.0, cm4_t=1.2,                 # DF40HC(3.0): module underside 3.0 above the PCB top
+        m2_holes=[(-57.48, 29.45), (-45.48, 29.45)],   # d4.2 M.2 standoff positions (2242, 2230); M.2 on the bottom side
+        # not in the STEP (need the DWG): USB-C power, M.2 connector, CSI x2 / DSI FPC, 6-pin USB FFC, fan header
+    ),
 )
 
 PANEL_ROT = ((1, -1, 0), 180.0)   # face-down, long edge along X, FPC edge at hinge

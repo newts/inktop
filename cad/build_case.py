@@ -93,6 +93,17 @@ PARAMS = dict(
     keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
     lid_angle=0.0,       # view only
     host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A hung under the deck
+    # ---- CM4 carrier (host='cm4'); board numbers in parts.PARTS['cm4']
+    cm4_remove_jacks=True,     # RJ45 (RJ1) + USB-A stack (USB_HOST-2) desoldered: left out of the model and the clash check
+    cm4_m2=None,               # None | '2230' | '2242': M.2 SSD on the bottom side, in the clash check
+    m2_t=2.4,                  # M.2 SSD thickness incl. parts (single-sided ~2.4) + its gap to the carrier (standoff ~0.0)
+    heatsink=None,             # (L along board x, W along board y, h) of the copper heatsink, centred on the CM4; None = not given yet
+    heatsink_off=(0.0, 0.0),   # its centre offset from the CM4 centre (board x, y)
+    pad_t=1.5, pad_compress=0.3,   # gap pad between the heatsink and the deck (compressed by pad_compress)
+    # USB HDMI Adapter (no model yet): a box, ports on its outer edge, FFC connectors on the inner edge
+    hdmi_ad=dict(w=60.0, d=25.0, pcb_t=1.6, top=15.0,      # along the flange, outer->inner, PCB, tallest part (USB-A)
+                 holes=[(3.5, 3.5), (56.5, 3.5)],          # from the outer-left corner, along w / in from the port edge
+                 ffc20=(10.0, 22.0), ffc6=(40.0, 22.0)),   # FFC connector centres (w, d): 20-pin 0.5 mm, 6-pin 1.0 mm
 )
 
 
@@ -783,6 +794,44 @@ def run(export=True, check=True, **over):
         importlib.reload(C)
         C.check(doc, L)
     return doc, L
+
+
+def cm4_parts(P):
+    """the carrier in its own board frame (parts.PARTS['cm4'], PCB top z = 0): {name: shape}"""
+    C = PARTS['cm4']; b = C['boxes']
+    shp = read_cached(os.path.join(STEP_DIR, C['file']))
+    if P['cm4_remove_jacks']:      # cut only above the PCB bottom, so H2 under the USB stack stays
+        for k in ('usb_stack', 'rj45'):
+            x0, y0, z0, x1, y1, z1 = b[k]
+            shp = shp.cut(box(x0 - 0.3, y0 - 0.3, -1.2, x1 + 0.3, y1 + 0.3, z1 + 1))
+    out = dict(carrier=shp)
+    r = C['cm4_rect']; z0 = C['cm4_stack']; z1 = z0 + C['cm4_t']
+    cm = box(r[0], r[1], z0, r[2], r[3], z1)
+    for (x, y) in C['cm4_holes']:
+        cm = cm.cut(cyl(x, y, z0 - 1, z1 + 1, 1.35))
+    out['cm4'] = cm
+    if P['heatsink']:
+        hl, hw, hh = P['heatsink']
+        cxm, cym = (r[0] + r[2]) / 2 + P['heatsink_off'][0], (r[1] + r[3]) / 2 + P['heatsink_off'][1]
+        out['heatsink'] = box(cxm - hl / 2, cym - hw / 2, z1, cxm + hl / 2, cym + hw / 2, z1 + hh)
+    if P['cm4_m2']:
+        # card 22 wide, n = 30 | 42 long.  The two standoff holes are 12 apart, so both put the connector end at
+        # x ~ -15.5 (hole + n); the M.2 connector itself isn't in the STEP (DWG): add ~4 mm for it past the card end
+        n = int(P['cm4_m2'][2:])
+        sx, sy = C['m2_holes'][0 if n == 42 else 1]
+        x0 = sx - 1.75
+        out['m2'] = box(x0, sy - 11.0, -C['pcb_t'] - P['m2_t'], x0 + n + 4.0, sy + 11.0, -C['pcb_t'])
+    return out
+
+
+def cm4_top(P):
+    """height of the carrier stack above the PCB top, toward the deck (CM4 + heatsink), and what sticks up beyond it"""
+    C = PARTS['cm4']
+    h = C['cm4_stack'] + C['cm4_t'] + (P['heatsink'][2] if P['heatsink'] else 0.0)
+    tall = {k: C['boxes'][k][5] for k in ('header_40p', 'hdmi0', 'key1') if C['boxes'][k][5] > h}
+    if not P['cm4_remove_jacks']:
+        tall.update({k: C['boxes'][k][5] for k in ('usb_stack', 'rj45')})
+    return h, tall
 
 
 def write_face_dxf(shape_local, w, path):

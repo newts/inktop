@@ -47,6 +47,9 @@ BB = dict(
     # rounded ~0.3). Plate hole: ~5.3-5.4 for a free fit.
     cap_d=5.0, cap_edge_r=0.3, cap_h=2.5,   # cap_h EST
     tape_hole_d=5.5,                        # grey ring around each cap in the scan
+    # caps fitted: the newer Modos board has 4 buttons, so the cap at the long-tape end
+    # (over Power, x 8.0) is left off; the tape keeps all 5 holes.
+    caps_fitted=(16.5, 25.0, 33.5, 42.0),
     flange_d=7.0, flange_t=1.0,   # flange behind the plate     EST
     tape_t=0.15,                  # EST
     tape_x=(-4.3, 45.5), tape_h=15.6,  # tape runs 12.3 past the first button, 3.5 past the last
@@ -94,11 +97,11 @@ def switch_board(P=BB):
     # taped buttons: flange rests on the switch plunger
     zf = t + P['btn_top_h']; zt = zf + P['flange_t']
     caps = None
-    for x in P['btn_x']:
+    for x in P['caps_fitted']:
         c = (cq.Workplane('XY', origin=(x, P['btn_y'], zf)).circle(P['flange_d'] / 2).extrude(P['flange_t'])
              .faces('>Z').workplane().circle(P['cap_d'] / 2).extrude(P['cap_h'])
              .faces('>Z').edges().fillet(P['cap_edge_r']))
-        parts.add(c, name='button_%d' % (P['btn_x'].index(x) + 1), color=cq.Color(0.1, 0.1, 0.1))
+        parts.add(c, name='button_%d' % (P['btn_x'].index(x) + 1), color=cq.Color(0.1, 0.1, 0.1))  # 2..5
     x0, x1 = P['tape_x']
     tape = (cq.Workplane('XY', origin=(x0, P['btn_y'] - P['tape_h'] / 2, zt))
             .rect(x1 - x0, P['tape_h'], centered=False).extrude(P['tape_t']))

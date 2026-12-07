@@ -1,0 +1,20 @@
+# Inktop: notes for Claude
+
+An e-ink laptop. The README has the file layout; `docs/design-history.md` has the decisions from rounds 1–3. Read both before changing the CAD.
+
+## How the CAD works
+- `cad/build_case.py` builds everything. Parameters are at the top, and `run()` builds, exports and checks. `cad/parts.py` holds the board dimensions (`PARTS`).
+- Build from `cad/`, headless:
+  `freecadcmd -c "import sys; sys.path.insert(0,'.'); import build_case as W; W.run()"`
+- Live in the GUI: the user runs `cad/claude_bridge.FCMacro` once per FreeCAD session. After that, any script dropped into `cad/bridge/in/` runs in their open FreeCAD, so they watch each build. Use the bridge when they have FreeCAD open.
+- Board STEPs are cached as BREP in `cad/.brep_cache/`; delete an entry to force a re-read.
+- `cad/out/` is build output (not in git). `cad/inktop.FCStd` is rewritten by each build.
+- `tools/step_bbox.py` reads part bounding boxes from a STEP without FreeCAD.
+
+## Conventions
+- Units are mm. Case frame: +X right, +Y back (toward the hinge), +Z up. The case shells are the user's own (`cad/source/`), scaled uniformly by 1.17.
+- Keep the clash check and the lid sweep clean after every change (`run()` calls `check_case.py`), and report what changed in `cad/out/report.md`.
+- Hardware: as few screw and heat-set insert types as possible (inserts are the costly part). M2.5 is the standard here; the user has plenty of M3 at work too.
+- Deck and bezel are laser-cut steel. Fit tests are printed in PLA and cut from card first.
+- Don't edit the files in `releases/`; they record what was actually made.
+- Work on a branch, and commit with clear messages.

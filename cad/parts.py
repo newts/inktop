@@ -230,7 +230,8 @@ PARTS = dict(
         # footprint silkscreen; the DWG is 2D, so z is ASSUMED from typical parts (flagged 'z?').
         dwg_boxes=dict(
             usb_c=(-77.96, 40.27, 0.0, -72.33, 49.26, 3.3),        # top, -X edge, power in; z? 3.3
-            fan=(-76.30, 6.64, 0.0, -68.11, 16.33, 8.5),           # top, SIP4 2.54 header; z? 8.5
+            fan=(-76.30, 6.64, 0.0, -68.60, 16.33, 8.5),           # top, SIP4 2.54 header; z? 8.5. Silkscreen runs to -68.11,
+                                                                   #   0.44 under the CM4 outline: body taken to the CM4 edge
             ffc_15p_x=(-75.98, 17.80, 0.0, -71.13, 39.85, 2.5),    # top, -X edge, CSI/DSI 1.0 mm 15P; z? 2.5
             ffc_15p_a=(-69.34, 0.55, 0.0, -47.29, 5.40, 2.5),      # top, -Y edge, CSI/DSI; z? 2.5
             ffc_15p_b=(-40.90, 0.55, 0.0, -18.85, 5.40, 2.5),      # top, -Y edge, CSI/DSI; z? 2.5

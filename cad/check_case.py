@@ -15,6 +15,13 @@ EXPECTED = {   # boards seated on their bosses touch by design
     frozenset(('case_bottom', 'battery_board')),
     frozenset(('ENVELOPE_planned_caps', 'keyboard_syndrome')),
     frozenset(('ENVELOPE_planned_caps', 'detour_extension')),
+    # CM4 carrier: the DWG-only boxes overlap the STEP's through-hole legs; the M.2 envelope contains its socket
+    frozenset(('cm4_carrier', 'cm4_carrier_dwg')),
+    frozenset(('cm4_m2', 'cm4_carrier_dwg')),
+    # cable keep-outs start/end at the parts they connect
+    frozenset(('KEEPOUT_5v', 'battery_board')), frozenset(('KEEPOUT_5v', 'cm4_carrier_dwg')), frozenset(('KEEPOUT_5v', 'cm4_carrier')),
+    frozenset(('KEEPOUT_usb_kb', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'PLACEHOLDER_kb_daughterboard')),
+    frozenset(('KEEPOUT_usb_glider', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'KEEPOUT_usb_glider')),
 }
 SWEEP = (0, 20, 45, 70, 90, 100, 111, 120, 130, 150)
 
@@ -24,7 +31,10 @@ def check(doc, L):
     G = W._gui()
     names = ['case_bottom', 'keyboard_syndrome', 'detour_extension', 'battery_board', 'PLACEHOLDER_raspberry_pi',
              'PLACEHOLDER_kb_daughterboard', 'ENVELOPE_planned_caps', 'deck_plate', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
-             'modos_mega_adapter']
+             'modos_mega_adapter',
+             # host='cm4'
+             'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad', 'hdmi_adapter',
+             'hw_cm4_standoffs', 'KEEPOUT_5v', 'KEEPOUT_usb_kb', 'KEEPOUT_usb_glider']
     lidset = {'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3', 'modos_mega_adapter'}
     objs = [doc.getObject(n) for n in names if doc.getObject(n)]
 
@@ -94,7 +104,7 @@ def check(doc, L):
     except Exception:
         pass
 
-    lines = ['# Round 3 interference (closed assembly, real geometry)', '',
+    lines = ['# Interference, host=%s (closed assembly, real geometry)' % L['P']['host'], '',
              'The panel is checked WITHOUT its FPC tail: the FPC is modelled flat and its fold/route is on hold.', '',
              '| A | B | overlap mm³ | where |', '|---|---|---|---|']
     for a, b, v, w in sorted(res, key=lambda r: -r[2]):

@@ -14,7 +14,9 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `cad/inktop.FCStd` | the assembly, rewritten by each build |
 | `cad/claude_bridge.FCMacro` | run once per FreeCAD session so builds dropped into `cad/bridge/in/` run live in the GUI |
 | `cad/source/` | my original case shells (`base_shell.step`, `lid_shell.step`), scale 1 |
-| `cad/boards/` | STEP models of the boards: keyboard (syndrome), battery, detour, panel, Modos, mega adapter |
+| `cad/boards/` | STEP models of the boards: keyboard (syndrome), battery, detour, panel, Modos, mega adapter, Waveshare CM4-IO-BASE-A (STEP + DWG, notes in `cm4_io_base_a.md`) |
+| `tools/step_bbox.py` | part bounding boxes from a STEP, no FreeCAD needed |
+| `CLAUDE.md`, `.claude/commands/` | notes for Claude; `/cm4-carrier` is the round 4 task |
 | `cad/out/` | build output: STEP/STL/DXF, report, clash list (not in git) |
 | `keyboard/` | KLE layout, plate DXF/SVG, key switch model |
 | `releases/2026-11-28-fittest/` | the files printed and laser-cut for the round 3 fit test (fit confirmed); read its README for print settings |

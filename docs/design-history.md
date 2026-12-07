@@ -1,5 +1,31 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
+
+The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is kept as `cad/inktop_pi4_round3.FCStd`, and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.
+
+## Decisions
+- **Board data:** the STEP was checked in FreeCAD, and the DWG converted with the ODA File Converter and registered to it exactly (DXF = STEP + (436.134, 224.680)). The DWG supplied the parts the STEP leaves out: USB-C power, fan header, 3 CSI/DSI FFCs, the HDMI1 and USB FFCs (both bottom side, +X edge), the M.2 socket and a CR1220 holder. The DWG is 2D, so their heights are assumed; see `cad/boards/cm4_io_base_a.md`.
+- **Orientation:** components up (PCB below, CM4 facing the deck), port edge (+X) toward the **right wall**, 40-pin header at the back. Facing the back wall didn't fit: the 84.8 mm board would have to run front to back, and there are only about 66 mm between the hinge shelf and the detour.
+- **Flange on the right, not the back:** the deck stops in front of the hinge shelf, and the shelf's underside (z 35.1) is lower than the deck. A back flange would sit 15 mm inside the back wall with the shelf over it. It would also need three bends, and the brake here does one clean bend. The right-side flange is a single 90° bend down, and it drops into an opening in the right wall when the deck goes in. The ports are well away from the hinge.
+- **Stack:** deck → gap pad (1.5, compressed 0.3) → copper heatsink → CM4 → DF40HC(3.0) → PCB, on **4 × M2.5 F-F 10 mm** stock standoffs. The 40-pin header stays on, so its height sets the stack: 9.0 + 1.0 clearance = 10. The heatsink fills the rest, **53 × 40 × 4.6**, offset 1 mm to clear the fan header; it is to be machined or found to suit. The pad absorbs the tolerance.
+- **No new hardware types:** the carrier, adapter and deck use M2.5 throughout.
+- **Jacks:** the RJ45 and USB-A stack are left out of the model (`cm4_remove_jacks`), since they're to be desoldered. Internal USB comes from their pads.
+- **Daughterboard** moved left of the carrier, leaving 15 mm for a right-angle USB-C power plug. The Pi's floor bosses are gone. Its deck post moved to the gap in front of the carrier, and the right-wall deck tab is replaced by the flange.
+- **Width:** `squeeze` is now fixed at the fit-tested 10.5 mm. The CM4 back row is the tightest limit (19.5 mm could come out), so it has 9 mm spare at 10.5.
+- **Deck file:** `deck_plate.dxf` is now the flat pattern: K 0.44, inside radius = sheet thickness, bend centre line on its own layer, tangents on another. The formed deck is in `deck_plate.step`.
+
+## Open questions
+- **USB HDMI Adapter:** its box, ports, holes and FFC connector positions are placeholders (`hdmi_ad`). Measure or scan it, then the flange cutouts are final.
+- **Heatsink:** 53 × 40 × 4.6 copper, or anything that fits once the pad is compressed. If it comes out taller, the standoffs go to the next stock length and the header clearance grows.
+- **Assumed heights** (2D DWG): fan header 8.5, CR1220 holder 4.2, 15-pin FFCs 2.5, USB-C 3.3. Check them on the real board.
+- **FFC contact sides:** both carrier FFC connectors are on its bottom side and the adapter's are on its top. Order the right type (same-side or opposite-side contacts).
+- **5 V feed:** use an up-angle USB-A plug at the battery board, or a soldered pigtail, plus a right-angle USB-C plug at the carrier. Both are kept free as `KEEPOUT_5v`.
+- **Glider USB:** its keep-out stops at the deck's back edge; the rest goes with the lid cabling (still on hold).
+- **Deck screws:** the carrier and adapter screws go down through the deck like the existing deck screws, and the lid closes 1.5 mm above the deck. They need low heads or countersinks; the same applies to the other deck screws.
+
+---
+
 # Inktop case – round 3 (your case parts, scaled)
 
 ## Status (2026-11-28, round 3)

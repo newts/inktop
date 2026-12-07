@@ -30,6 +30,9 @@ SRC_DIR = os.path.join(HERE, 'source')
 STEP_DIR = os.path.join(HERE, 'boards')
 CACHE = os.path.join(HERE, '.brep_cache')
 OUT = os.path.join(HERE, 'out')
+# FreeCAD document name, saved as <DOC_NAME>.FCStd. 'inktop' is the round 3 file;
+# this branch builds 'inktop_cm4' so a build never overwrites it (reference: inktop_pi4_round3.FCStd)
+DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
 import parts as IL
 importlib.reload(IL)
@@ -89,6 +92,7 @@ PARAMS = dict(
     bottom_cbore=(5.2, 2.2),   # counterbore for the M2.5 screw coming up through the floor (d, depth)
     keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
     lid_angle=0.0,       # view only
+    host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A hung under the deck
 )
 
 
@@ -261,7 +265,7 @@ def compute(meas=None, **over):
         if hdr[1] - 0.5 < hy < hdr[4] + 0.5 and hx < hdr[0] < hx + 3.0:
             b['clip_ymin'] = batt_back - (hdr[0] - 0.2)
         bosses.append(b)
-    for (x, y) in L['pi_holes']:
+    for (x, y) in (L['pi_holes'] if P['host'] == 'pi4' else ()):
         bosses.append(dict(kind='pi', x=x, y=y, z1=pz, od=6.0, thread='M2.5'))
     x0_, y0_, _, x1_, y1_, _ = L['db_box']
     for (x, y) in ((x0_ + 3, y0_ + 3), (x1_ - 3, y1_ - 3)):
@@ -503,11 +507,11 @@ def run(export=True, check=True, **over):
     step(describe(L0))
 
     # ---------------- document
-    if 'inktop' in App.listDocuments():
-        App.closeDocument('inktop')
-    doc = App.newDocument('inktop')
+    if DOC_NAME in App.listDocuments():
+        App.closeDocument(DOC_NAME)
+    doc = App.newDocument(DOC_NAME)
     if G:
-        G.ActiveDocument = G.getDocument('inktop')
+        G.ActiveDocument = G.getDocument(DOC_NAME)
 
     def feat(name, shape, color=None, transp=0, grp=None, place=None):
         o = doc.addObject('Part::Feature', name)
@@ -580,8 +584,9 @@ def run(export=True, check=True, **over):
             name = 'detour_extension'
         imp[key] = feat(name, shp, col, 0, grp, place)
     pb = L['pi_box']
-    feat('PLACEHOLDER_raspberry_pi', box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
-        box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5])), (0.2, 0.6, 0.2), 60, bottom)
+    if P['host'] == 'pi4':
+        feat('PLACEHOLDER_raspberry_pi', box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
+            box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5])), (0.2, 0.6, 0.2), 60, bottom)
     feat('PLACEHOLDER_kb_daughterboard', box(*L['db_box']), (0.1, 0.75, 0.8), 40, bottom)
     if P['cap_extra'] > 0:   # envelope of the taller planned caps, for the clash check
         kc_, dc_ = L['kb']['t'], L['detour']['t']
@@ -769,7 +774,7 @@ def run(export=True, check=True, **over):
             Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
         except Exception as e:
             App.Console.PrintWarning('assembly export failed: %s\n' % e)
-        doc.saveAs(os.path.join(HERE, 'inktop.FCStd'))
+        doc.saveAs(os.path.join(HERE, DOC_NAME + '.FCStd'))
         write_report(L)
         step('exported to %s' % OUT)
     step('build took %.0f s' % (time.time() - t0), fit=True)

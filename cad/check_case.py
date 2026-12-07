@@ -90,7 +90,7 @@ def check(doc, L):
             o.ViewObject.ShapeColor = (1.0, 0.0, 0.0)
     doc.recompute()
     try:
-        doc.saveAs(os.path.join(W.HERE, 'inktop.FCStd'))
+        doc.saveAs(os.path.join(W.HERE, W.DOC_NAME + '.FCStd'))
     except Exception:
         pass
 

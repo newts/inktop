@@ -51,6 +51,24 @@ Rebuild: `freecadcmd -c "import sys; sys.path.insert(0,'.'); import inktop_wedge
 
 ---
 
+## Scanned parts (2026-12-06)
+
+Measured from the 600 dpi scans in `docs/scans/`; source is `cad/boards/make_scanned_parts.py`. Outlines and holes are good to about ±0.2 mm. A flatbed scan can't show heights, so those are estimates to check with calipers. Overlays: `docs/images/*_model_vs_scan.png`.
+
+- **Modos button board "CYS_5key_004"** (`modos_buttons_cys5key.step/.stl`)
+  - The board is 50.0 × 19.8 mm. Four Ø2.3 holes (M2) sit 1.65 mm in from the ends and 1.6 mm in from the long edges, a 46.7 × 16.6 pattern.
+  - Five 5.2 mm tact switches (Power, Menu, +, −, Exit), 8.5 mm pitch, centred 11.45 mm from the connector edge. Power is the one with the yellow top.
+  - G/R LEDs left of Power.
+  - The 8-pin 1.25 mm right-angle header is centred on the connector edge (15.6 wide, 4.9 deep). The cable leaves straight out of that edge.
+  - Estimated: PCB 1.6, switch tops 1.5 above the PCB, header 3.4 tall.
+  - The rubber 5-key strip that came with it was in the scans too, but it isn't modelled.
+- **Pi 4 aluminium case** (`pi4_case_alu.step`)
+  - The envelope over the fin tips is 89.5 × 58.2 × 25.5. It splits 9.65 mm up from the bottom face.
+  - The bottom face has the 4 screw holes, in the Pi pattern of 58 × 49. They're 7.0 mm from the SD-card end and centred across the width.
+  - Side ports land on the Pi 4 port positions plus 3.5 mm from the SD end, to within 0.2 mm. That puts the Pi's SD edge 3.5 mm in and the PCB top 6.35 mm above the bottom face.
+  - Not from scans: the GPIO slot on top is approximate, and the USB/Ethernet end openings come from the Pi 4 drawing, since that end wasn't scanned. Fins aren't modelled.
+  - Model frame: origin at the SD end, port side, bottom face; +X toward USB, +Y toward GPIO.
+
 # Round 2 (superseded; files kept)
 
 ## Status (2026-11-27, round 2c)

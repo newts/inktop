@@ -2,7 +2,7 @@
 
 Files from Waveshare (Waveshare's own files, unchanged):
 - `cm4_io_base_a.step`: the base board 3D model (Open CASCADE export, 2021). It has the PCB and the main parts, but **not** the CM4 itself, the USB-C power jack, the M.2 connector, the CSI/DSI FPC connectors or the 6-pin USB FFC connector.
-- `cm4_io_base_a.dwg`: Waveshare's 2D drawing (AutoCAD 2013, `AC1027`). It should show what the STEP leaves out. Not read yet: FreeCAD needs the ODA File Converter or LibreDWG (`dwg2dxf`) to open it.
+- `cm4_io_base_a.dwg`: Waveshare's 2D drawing (AutoCAD 2013, `AC1027`): an Altium PCB export with one block per footprint. Read 2026-12-07 after converting with the ODA File Converter (`~/appimage/ODAFileConverter_QT6_lnxX64_11dll.AppImage`; it needs an X display: `DISPLAY=:0 … <in_dir> <out_dir> ACAD2018 DXF 0 1 "*.dwg"`).
 
 The USB HDMI Adapter board has no model. Measure it, or flatbed-scan it, when it arrives.
 
@@ -30,4 +30,22 @@ PCB top face is z = 0; the PCB runs z -1.25..0.
 | USB stack pegs Ø2.4 ✔ | -6.2, -0.5 | 20.95, 34.15 | | free once the stack is desoldered |
 | RJ45 pegs Ø3.3 ✔ | -0.76 | 40.03, 51.46 | | free once the RJ45 is desoldered |
 
-Bottom side ✔: the deepest modelled part is H2, 3.56 below the PCB top (2.31 below the PCB bottom). An M.2 SSD needs more than that.
+Bottom side ✔: in the STEP the deepest part is H2, 3.56 below the PCB top. **But the M.2 socket (DWG, below) is 6.7 mm tall, so the real bottom side reaches 7.95 below the PCB top.**
+
+## Parts only in the DWG (STEP frame, mm)
+The DWG registers to the STEP with **DXF = STEP + (436.134, 224.680)**, no rotation or mirror: the four Pi-pattern holes and both M.2 holes agree to 0.001. x/y are the footprint silkscreen extents. The DWG is 2D, so heights are **assumed** from typical parts (marked z?), except where noted.
+
+| part | side | x | y | z | notes |
+|---|---|---|---|---|---|
+| USB-C power (`USB_TYPE_C_16PIN`) | top | -77.96 .. -72.33 | 40.27 .. 49.26 | 0 .. 3.3 z? | -X edge, sticks out 1.5 |
+| fan header (`SIP4_2510`) | top | -76.30 .. -68.11 | 6.64 .. 16.33 | 0 .. 8.5 z? | 2.54 pitch, 4 pin |
+| 15-pin 1.0 mm FFC (CSI/DSI) | top | -75.98 .. -71.13 | 17.80 .. 39.85 | 0 .. 2.5 z? | -X edge |
+| 15-pin 1.0 mm FFC (CSI/DSI) | top | -69.34 .. -47.29 | 0.55 .. 5.40 | 0 .. 2.5 z? | -Y edge |
+| 15-pin 1.0 mm FFC (CSI/DSI) | top | -40.90 .. -18.85 | 0.55 .. 5.40 | 0 .. 2.5 z? | -Y edge |
+| **HDMI1 20-pin 0.5 mm FPC** | bottom | 0.36 .. 7.29 | 19.85 .. 35.35 | -3.56 .. -1.25 | +X edge; this is H2 in the STEP (confirmed) |
+| **USB 6-pin 1.0 mm FFC** | bottom | -0.55 .. 7.37 | 2.63 .. 15.13 | -3.5 .. -1.25 z? | +X edge, under HDMI0 |
+| M.2 socket (`91302-xx-067`) | bottom | -19.11 .. -9.82 | 18.50 .. 40.45 | -7.95 .. -1.25 | 6.7 mm tall (part number); centre x -15.45 |
+| CR1220 holder (RTC) | bottom | -51.70 .. -36.74 | 0.14 .. 15.04 | -5.45 .. -1.25 z? | |
+| DIP switch | top | -8.43 .. -7.01 | 1.04 .. 8.54 | | under KEY1's footprint area |
+
+The two FFCs for the USB HDMI Adapter both leave the **+X edge on the bottom side**. An M.2 SSD needs more than that.

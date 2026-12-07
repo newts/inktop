@@ -219,13 +219,27 @@ PARTS = dict(
             u10=(-68.89, 3.86, -2.35, -63.95, 6.96, -1.25),
         ),
         pcb_t=1.25, w=84.8, d=55.8,
-        bottom=3.56,        # deepest bottom-side part below the PCB top (H2)
+        bottom=7.95,        # deepest bottom-side part below the PCB top: the M.2 socket (6.7 tall, from its part no.); H2 3.56 in the STEP
         holes=[(x, y) for x in (-73.1, -15.1) for y in (3.5, 52.5)],         # d3.0, Pi 4 pattern 58 x 49 (M2.5)
         cm4_holes=[(x, y) for x in (-65.05, -17.05) for y in (12.15, 45.15)],  # d3.0, CM4 pattern 48 x 33
         cm4_rect=(-68.55, 8.65, -13.55, 48.65),   # CM4 module outline (55 x 40) on its holes
         cm4_stack=3.0, cm4_t=1.2,                 # DF40HC(3.0): module underside 3.0 above the PCB top
         m2_holes=[(-57.48, 29.45), (-45.48, 29.45)],   # d4.2 M.2 standoff positions (2242, 2230); M.2 on the bottom side
-        # not in the STEP (need the DWG): USB-C power, M.2 connector, CSI x2 / DSI FPC, 6-pin USB FFC, fan header
+        # not in the STEP: footprints read from the DWG (boards/cm4_io_base_a.dwg, via the ODA converter).
+        # DXF = STEP + (436.134, 224.680), no rotation (Pi + M.2 holes agree to 0.001).  x/y from the
+        # footprint silkscreen; the DWG is 2D, so z is ASSUMED from typical parts (flagged 'z?').
+        dwg_boxes=dict(
+            usb_c=(-77.96, 40.27, 0.0, -72.33, 49.26, 3.3),        # top, -X edge, power in; z? 3.3
+            fan=(-76.30, 6.64, 0.0, -68.11, 16.33, 8.5),           # top, SIP4 2.54 header; z? 8.5
+            ffc_15p_x=(-75.98, 17.80, 0.0, -71.13, 39.85, 2.5),    # top, -X edge, CSI/DSI 1.0 mm 15P; z? 2.5
+            ffc_15p_a=(-69.34, 0.55, 0.0, -47.29, 5.40, 2.5),      # top, -Y edge, CSI/DSI; z? 2.5
+            ffc_15p_b=(-40.90, 0.55, 0.0, -18.85, 5.40, 2.5),      # top, -Y edge, CSI/DSI; z? 2.5
+            ffc_hdmi1=(0.36, 19.85, -3.56, 7.29, 35.35, -1.25),    # bottom, +X edge, 20P 0.5 mm FPC = H2 (STEP z)
+            ffc_usb6=(-0.55, 2.63, -3.5, 7.37, 15.13, -1.25),      # bottom, +X edge (under HDMI0), 6P 1.0 mm; z? 2.25
+            m2_conn=(-19.11, 18.50, -7.95, -9.82, 40.45, -1.25),   # bottom, M.2 socket 91302-..-067: 6.7 tall (part no.)
+            cr1220=(-51.70, 0.14, -5.45, -36.74, 15.04, -1.25),    # bottom, RTC coin cell holder; z? 4.2
+        ),
+        ffc_exit=dict(hdmi1=(7.29, 27.6), usb6=(7.37, 8.9)),       # FFC entry (board x, y) at the +X edge, bottom side
     ),
 )
 

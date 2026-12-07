@@ -96,7 +96,7 @@ PARAMS = dict(
     # ---- CM4 carrier (host='cm4'); board numbers in parts.PARTS['cm4']
     cm4_remove_jacks=True,     # RJ45 (RJ1) + USB-A stack (USB_HOST-2) desoldered: left out of the model and the clash check
     cm4_m2=None,               # None | '2230' | '2242': M.2 SSD on the bottom side, in the clash check
-    m2_t=2.4,                  # M.2 SSD thickness incl. parts (single-sided ~2.4) + its gap to the carrier (standoff ~0.0)
+    m2_h=6.7,                  # M.2 envelope below the PCB bottom: the socket is 91302-..-067 (6.7 mm), the card sits inside that
     heatsink=None,             # (L along board x, W along board y, h) of the copper heatsink, centred on the CM4; None = not given yet
     heatsink_off=(0.0, 0.0),   # its centre offset from the CM4 centre (board x, y)
     pad_t=1.5, pad_compress=0.3,   # gap pad between the heatsink and the deck (compressed by pad_compress)
@@ -805,6 +805,7 @@ def cm4_parts(P):
             x0, y0, z0, x1, y1, z1 = b[k]
             shp = shp.cut(box(x0 - 0.3, y0 - 0.3, -1.2, x1 + 0.3, y1 + 0.3, z1 + 1))
     out = dict(carrier=shp)
+    out['carrier_dwg'] = Part.makeCompound([box(*v) for k, v in C['dwg_boxes'].items() if k != 'ffc_hdmi1'])  # H2 is in the STEP
     r = C['cm4_rect']; z0 = C['cm4_stack']; z1 = z0 + C['cm4_t']
     cm = box(r[0], r[1], z0, r[2], r[3], z1)
     for (x, y) in C['cm4_holes']:
@@ -816,11 +817,11 @@ def cm4_parts(P):
         out['heatsink'] = box(cxm - hl / 2, cym - hw / 2, z1, cxm + hl / 2, cym + hw / 2, z1 + hh)
     if P['cm4_m2']:
         # card 22 wide, n = 30 | 42 long.  The two standoff holes are 12 apart, so both put the connector end at
-        # x ~ -15.5 (hole + n); the M.2 connector itself isn't in the STEP (DWG): add ~4 mm for it past the card end
+        # x ~ -15.5 (hole + n); the socket itself is in carrier_dwg (m2_conn), from the DWG
         n = int(P['cm4_m2'][2:])
         sx, sy = C['m2_holes'][0 if n == 42 else 1]
         x0 = sx - 1.75
-        out['m2'] = box(x0, sy - 11.0, -C['pcb_t'] - P['m2_t'], x0 + n + 4.0, sy + 11.0, -C['pcb_t'])
+        out['m2'] = box(x0, sy - 11.0, -C['pcb_t'] - P['m2_h'], -15.45, sy + 11.0, -C['pcb_t'])   # to the socket centre (DWG)
     return out
 
 
@@ -828,7 +829,8 @@ def cm4_top(P):
     """height of the carrier stack above the PCB top, toward the deck (CM4 + heatsink), and what sticks up beyond it"""
     C = PARTS['cm4']
     h = C['cm4_stack'] + C['cm4_t'] + (P['heatsink'][2] if P['heatsink'] else 0.0)
-    tall = {k: C['boxes'][k][5] for k in ('header_40p', 'hdmi0', 'key1') if C['boxes'][k][5] > h}
+    allb = dict(C['boxes'], **C['dwg_boxes'])
+    tall = {k: allb[k][5] for k in ('header_40p', 'hdmi0', 'key1', 'fan', 'usb_c') if allb[k][5] > h}
     if not P['cm4_remove_jacks']:
         tall.update({k: C['boxes'][k][5] for k in ('usb_stack', 'rj45')})
     return h, tall

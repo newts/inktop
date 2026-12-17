@@ -130,6 +130,7 @@ PARAMS = dict(
     # printed holder: positions in the adapter's frame (parts.PARTS['hdmi_ad'])
     hold_screw_x=-13.5, hold_screw_y=(5.0, 50.8),   # its two deck screws, between the port shells and the FFC connectors
     hold_fit=0.15,             # play around the PCB (each face, and at the inner edge)
+    side_screw_in=5.1,         # side-wall deck screws: in from the wall (1.75 mm of steel outside the countersink, was 3.6 / 0.5)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
@@ -383,7 +384,7 @@ def compute(meas=None, **over):
     for sg, xw in ((+1, xl), (-1, xr)):      # columns on the walls beside the detour (from the floor)
         ribs.append(dict(u=xw, sg=sg, v=v_dc, w0=None, ext=min(10.0, (cx - 105.1 - xl) - 3.0)))
     for sg, xw in ((+1, xl), (-1, xr)):      # tabs over the battery / Pi near the back
-        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=7.0))
+        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=P['side_screw_in'] + 3.5))
     if P['host'] == 'cm4':           # the flange's wall opening replaces the right-wall supports along it
         tv0, tv1 = L['cm4']['tab_v']
         ribs = [r_ for r_ in ribs if not (r_['sg'] < 0 and tv0 - 6 < r_['v'] < tv1 + 6)]
@@ -875,7 +876,7 @@ def run(export=True, check=True, **over):
         if r_['w0'] is None:
             blk = blk.common(floor_clip)
         solids.append(blk)
-        uc = r_['u'] + r_['sg'] * (r_.get('hole_in') or min(3.6, r_['ext'] / 2))
+        uc = r_['u'] + r_['sg'] * (r_.get('hole_in') or P['side_screw_in'])
         dia, dep = insert_of(P, 'M2.5')
         cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(uc, r_['v'], dw0 - dep))),
                  T.shape(Part.makeCylinder(P['relief_m25'] / 2, dep + P['relief_depth'], V(uc, r_['v'], dw0 - dep - P['relief_depth'])))]

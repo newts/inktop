@@ -75,7 +75,7 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 
 The separate Modos switch board was dropped on 2026-12-17.
 
-Done on 2026-12-17: front-corner deck screws moved in to 12.5 mm from the case's sides (full holes now; the round 3 fit-test deck doesn't match), holder for the USB HDMI Adapter, room for the ribbon cables' slack.
+Done on 2026-12-17: front-corner deck screws moved in to 12.5 mm from the case's sides (full holes now) and the side-wall ones to 9.8 mm (more steel around the countersinks), so the round 3 fit-test deck no longer matches, holder for the USB HDMI Adapter, room for the ribbon cables' slack.
 
 Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs with countersunk floor screws, 4.5 mm hex, daughterboard bosses removed, countersinks modelled in the deck and bezel (3D only: the DXFs keep the Ø2.7 holes), and the bezel inserts' relief holes shortened so they don't break through the lid.
 

@@ -1,9 +1,9 @@
 # Handoff for the local FreeCAD session (2026-12-17)
 
-Branch: **`mcmaster-hardware`** (not merged to `main` yet). Everything below is on it.
+Everything below is on **`main`** (`mcmaster-hardware` was merged on 2026-12-17). Start a new branch from `main` for the next changes.
 
 ```
-git fetch && git checkout mcmaster-hardware && git pull
+git checkout main && git pull
 # in FreeCAD: run cad/claude_bridge.FCMacro once, so the builds show up live
 claude          # then: "read HANDOFF.md"
 ```
@@ -28,7 +28,7 @@ Built to the concept suggested in this handoff; see round 4d in `docs/design-his
 - Ask whether the user has bench-tested HDMI and USB through the cables with the boards jacks up, end to end.
 - Measure how far the cables go into the connectors (`ffc_insert`, 4 mm assumed).
 
-## Task 3: front-corner deck screws: DONE (2026-12-17)
+## Task 3: front-corner and side-wall deck screws: DONE (2026-12-17)
 
 ## Task 4: insert pockets (WAITING for the user's insert tests)
 Some inserts felt tight in the test block, and the user is testing a few more. **Remind them:** the pocket sizes in the CAD are still the old straight ones, and the final case shouldn't be printed until their results are in. Then set `insert_m25` / `insert_m2` and add the taper if the tapered pockets won. Catalogue: M2.5 Ø3.86 × ≥ 4.4, M2 Ø3.0 × ≥ 3.9, 8° taper. A trial build with those sizes had no problems.

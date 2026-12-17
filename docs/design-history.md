@@ -6,7 +6,7 @@
 - **Your rear screw ledge on the right wall is cut away along the flange opening.** It sat between the adapter and the deck, so the deck could not have been lowered in with the adapter on it. The closed-case clash check can't see that, so `check_case.py` now also lowers the deck, with everything hung from it, into the base.
 - **Ribbon cables:** `ffc_gap` 6 -> 11. The slack of the 60 mm kit cables is an S under the carrier's edge, bends R3 or larger, kept free as `KEEPOUT_ffc_hdmi` / `KEEPOUT_ffc_usb` (`docs/images/cm4_row_ffc_loop.png`). The length in each connector (4 mm) is still an estimate. The back row can still lose 6 mm of width.
 - **Front-corner deck screws** moved from 8.3 to 12.5 mm from the case's sides (`front_screw_in`). The holes are whole, with at least 1.7 mm of steel around the countersinks, and the ledge under them is solid. At 20 mm the support overhangs the ledge.
-- **Open:** the other deck screws along the side walls sit 8.3 mm in, which leaves about 0.5 mm of steel outside a full Ø5.5 countersink.
+- **Side-wall deck screws** (seven) moved in 1.5 mm, from 8.3 to 9.8 mm from the case's sides (`side_screw_in`), agreed with the user. That leaves about 1.75 mm of steel outside a full Ø5.5 countersink instead of about 0.5. The tab over the battery is 1.6 mm wider to keep a wall around its insert.
 
 # Round 4c: the real CM4 boards (branch `mcmaster-hardware`, 2026-12-17)
 

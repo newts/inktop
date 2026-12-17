@@ -7,6 +7,7 @@ Writes, next to this script:
   switch_board_cys5key.step / .stl    Modos switch board (silkscreen "CYS_5key_004") with its
                                       taped rubber buttons in front, one part
   pi4_case_alu.step                   black finned aluminium Pi 4 case
+  cm4_usb_hdmi_adapter.step           Waveshare USB HDMI Adapter (2026-12-17; dimensions in ../parts.py, PARTS['hdmi_ad'])
 
 Measured 2026-12-06 from the scans (600 dpi = 23.62 px/mm; checked against the ruler).
 Outline and hole positions are good to about +/-0.2 mm. Heights cannot be seen in a
@@ -180,6 +181,39 @@ def pi4_case(P=PC):
     return body
 
 
+# =============================================================================
+# Waveshare USB HDMI Adapter (comes with the CM4-IO-BASE Acce kit).  Dimensions: PARTS['hdmi_ad'] in ../parts.py.
+# Scans: docs/scans/cm4_boards_{bottom,top,ports}.jpg.  No mounting holes.
+# =============================================================================
+def usb_hdmi_adapter():
+    import sys
+    sys.path.insert(0, os.path.dirname(HERE))
+    from parts import PARTS
+    A = PARTS['hdmi_ad']
+    def bx(x0, y0, z0, x1, y1, z1):
+        return cq.Workplane('XY').box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+    a = cq.Assembly(name='cm4_usb_hdmi_adapter')
+    pcb = bx(-A['d'], 0, -A['pcb_t'], 0, A['w'], 0).edges('|Z').fillet(1.2)
+    a.add(pcb, name='pcb', color=cq.Color(0.0, 0.25, 0.6))
+    for n, (yc, w, z0, z1, out, dep) in A['ports'].items():
+        shell = bx(out - dep, yc - w / 2, z0, out, yc + w / 2, z1)
+        if n == 'hdmi':      # the two chamfered corners face the PCB
+            shell = shell.edges('|X and <Z').chamfer(1.6)
+        else:
+            shell = shell.edges('|X').fillet(0.6)
+        shell = shell.cut(shell.faces('>X').wires().toPending().workplane().offset2D(-0.4).extrude(-8.5, combine=False))
+        foot = bx(out - dep, yc - w / 2 + 2, 0, -2.0, yc + w / 2 - 2, z0 + 0.3)
+        a.add(shell.union(foot), name=n, color=cq.Color(0.75, 0.72, 0.65))
+        for px in ((-1.65,) if n != 'hdmi' else (-3.0, -9.1)):      # shield legs, soldered underneath
+            for sg in (-1, 1):
+                r = 6.4 if n != 'hdmi' else 7.25
+                a.add(bx(px - 1.1, yc + sg * r - 0.75, -A['pcb_t'] - A['pin_h'], px + 1.1, yc + sg * r + 0.75, -A['pcb_t']),
+                      name='%s_leg_%d_%d' % (n, round(-px * 10), sg), color=cq.Color(0.8, 0.8, 0.8))
+    for n, (yc, w, xb, xm, h) in A['ffc'].items():
+        a.add(bx(xm, yc - w / 2, 0, xb, yc + w / 2, h), name=n, color=cq.Color(0.95, 0.93, 0.85))
+    return a
+
+
 if __name__ == '__main__':
     bb = switch_board()
     bb.save(os.path.join(HERE, 'switch_board_cys5key.step'))
@@ -187,5 +221,6 @@ if __name__ == '__main__':
                         tolerance=0.02, angularTolerance=0.1)
     case = pi4_case()
     cq.exporters.export(case, os.path.join(HERE, 'pi4_case_alu.step'))
-    for n in ('switch_board_cys5key.step', 'switch_board_cys5key.stl', 'pi4_case_alu.step'):
+    usb_hdmi_adapter().save(os.path.join(HERE, 'cm4_usb_hdmi_adapter.step'))
+    for n in ('switch_board_cys5key.step', 'switch_board_cys5key.stl', 'pi4_case_alu.step', 'cm4_usb_hdmi_adapter.step'):
         print(n, os.path.getsize(os.path.join(HERE, n)), 'bytes')

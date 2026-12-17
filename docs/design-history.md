@@ -1,5 +1,13 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4d: adapter holder, cable slack, deck screws (branch `mcmaster-hardware`, 2026-12-17)
+
+- **Holder for the USB HDMI Adapter** (`adapter_holder`, first version, for the user to approve; `docs/images/hdmi_adapter_holder.png`). A printed cradle under the deck with two M2.5 inserts, screwed down through the deck like everything else. The board slides in from the port side. Ledges carry it at both short ends and under the inner edge, short lips keep it from lifting, and stops behind the inner edge take the push of a plug. The flange takes the pull. It's open behind the ribbon connectors, so the latches stay reachable. Prints without supports, standing on the back of the stops.
+- **Your rear screw ledge on the right wall is cut away along the flange opening.** It sat between the adapter and the deck, so the deck could not have been lowered in with the adapter on it. The closed-case clash check can't see that, so `check_case.py` now also lowers the deck, with everything hung from it, into the base.
+- **Ribbon cables:** `ffc_gap` 6 -> 11. The slack of the 60 mm kit cables is an S under the carrier's edge, bends R3 or larger, kept free as `KEEPOUT_ffc_hdmi` / `KEEPOUT_ffc_usb` (`docs/images/cm4_row_ffc_loop.png`). The length in each connector (4 mm) is still an estimate. The back row can still lose 6 mm of width.
+- **Front-corner deck screws** moved from 8.3 to 12.5 mm from the case's sides (`front_screw_in`). The holes are whole, with at least 1.7 mm of steel around the countersinks, and the ledge under them is solid. At 20 mm the support overhangs the ledge.
+- **Open:** the other deck screws along the side walls sit 8.3 mm in, which leaves about 0.5 mm of steel outside a full Ø5.5 countersink.
+
 # Round 4c: the real CM4 boards (branch `mcmaster-hardware`, 2026-12-17)
 
 Measured from 600 dpi scans of the user's boards (`docs/scans/cm4_boards_*.jpg`; overlay `docs/images/cm4_adapter_model_vs_scan.jpg`).

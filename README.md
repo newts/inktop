@@ -18,6 +18,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `cad/source/` | my original case shells (`base_shell.step`, `lid_shell.step`), scale 1 |
 | `cad/boards/` | STEP models of the boards: keyboard (syndrome), battery, detour, panel, Modos, mega adapter, Waveshare CM4-IO-BASE-A (STEP + DWG; `cm4_io_base_a.md` has every part position, from both files) |
 | `tools/step_bbox.py` | part bounding boxes from a STEP, no FreeCAD needed |
+| `HANDOFF.md` | current task list for the next CAD session |
 | `CLAUDE.md`, `.claude/commands/` | notes for Claude; `/cm4-carrier` is the round 4 task |
 | `cad/out/` | build output: STEP/STL/DXF, report, clash list (not in git) |
 | `keyboard/` | KLE layout, plate DXF/SVG, key switch model |
@@ -42,7 +43,7 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 |---|---|---|---|---|
 | 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 20 | deck supports 11, bezel 5, battery board 4 |
 | 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 7 | Detour 4, Modos 3 |
-| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 40 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board), USB HDMI Adapter 4 (2 and 2, placeholder) |
+| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 36 + holder | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board); the USB HDMI Adapter's printed holder will add a few |
 | 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 4 | CM4 carrier, hung under the deck |
@@ -50,8 +51,6 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 | 2739A37 | 90° fluteless (zero-flute) countersink, HSS, for 5/32"–13/32" holes | 1 | | the steel deck and bezel |
 
 Already on hand: **M3 × 40** screws for the two hinge pins (they go in the Ø3.05 bores; use a nut or threadlocker to keep them in), and some M2.5 × 5 DIN 965 A2 (Phillips) countersunk as backup.
-
-**Still to buy:** 2 × M2.5 F-F 15 mm hex standoffs for the USB HDMI Adapter. Wait until the real adapter is measured. With the placeholder, the spare 12 mm ones put the adapter into the right wall.
 
 Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts now; it gets taped in wherever it fits.
 
@@ -67,6 +66,7 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 
 ### Hardware still open in the CAD
 - [ ] **Insert pockets: waiting for the insert test block.** The CAD still has the old straight pockets (M2.5 Ø3.6 × 4.5, M2 Ø3.2 × 3.5). Try the inserts in the test block, then set `insert_m25` / `insert_m2`. McMaster's catalogue sizes are M2.5 Ø3.86 and M2 Ø3.0, 8° taper, at least 4.4 and 3.9 deep; a trial build showed there is room for those. **Don't print the final case before this is done.** The taper isn't in the script yet.
+- [ ] **USB HDMI Adapter holder:** the real board has no mounting holes, so it needs a printed holder. It's measured and placed in the CAD, with the flange cutouts to match; the holder isn't modelled. Brief in `HANDOFF.md`. **Don't cut the deck before it is**, because it adds screw holes.
 - [ ] **Front-corner deck screws:** these two holes run off the deck's edge at the chamfered corners, so they're open notches, not full holes (the fit-test DXF has the same). Move them inward, along with their supports, before cutting steel. **Agreed 2026-12-17, not done yet.**
 - [ ] **Closing magnets (idea, not decided, nothing modelled):** the original case had magnets to hold it shut. Candidate: one Ø8 × 3 magnet per side in a lid boss, showing through a hole in the bezel and pulling on the deck's steel.
   - Spot: about 20 mm in from each side and 35–40 mm back from the front edge (u 20 / 262, v −170 in the tilted frame). Deck and bezel are solid there, and the lid is about 11 mm deep behind the bezel.
@@ -100,7 +100,7 @@ The same countersunk screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 
 ## Assembly notes
 
 ### Countersinking the steel deck and bezel
-Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 17 in the deck (11 supports, 4 CM4, 2 adapter) and 5 in the bezel. Leave the keyboard plate's holes plain.
+Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 15 in the deck (11 supports, 4 CM4; the adapter's holder will add its own) and 5 in the bezel. Leave the keyboard plate's holes plain.
 1. Laser-cut a test coupon from the same sheet with a few Ø2.7 holes.
 2. Put the zero-flute countersink in the drill press. Run it slow (a few hundred rpm) with cutting oil. Clamp the work down; don't hold it by hand. The laser holes guide the cutter.
 3. On the coupon, set the depth stop until an M2.5 × 5 flat head sits where you want it. The head is Ø4.7 with a thin straight rim, so fully flush takes about Ø5.5 and 1.4 mm deep, nearly through the sheet. Stopping at Ø4.7 (1.0 mm deep) keeps a stronger edge and leaves the head up to 0.4 mm proud.

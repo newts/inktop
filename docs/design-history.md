@@ -1,5 +1,15 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4c: the real CM4 boards (branch `mcmaster-hardware`, 2026-12-17)
+
+Measured from 600 dpi scans of the user's boards (`docs/scans/cm4_boards_*.jpg`; overlay `docs/images/cm4_adapter_model_vs_scan.jpg`).
+
+- **Carrier:** its 8 mounting holes fit Waveshare's STEP within 0.2 mm, and the ribbon connectors, M.2 socket and microSD are where the model has them. The DWG's CR1220 holder isn't fitted, so it's out of the model.
+- **USB HDMI Adapter:** 55.8 × 22.95 mm (the placeholder was 60 × 25), with **no mounting holes**. The model is `cad/boards/cm4_usb_hdmi_adapter.step`. Its two standoffs and deck holes are gone; it needs a printed holder (`HANDOFF.md`).
+- **The adapter now sits in line with the carrier.** Both ribbon connectors then line up within 0.1 mm, 7.6 (HDMI) and 8.6 mm (USB) apart.
+- The flange's cutouts follow the measured ports and start at the shells, not at the PCB, so more steel is left under them.
+- `ad_drop` (deck underside to the adapter's PCB) replaces `ad_standoff` and stays at 15 mm.
+
 # Round 4b: McMaster hardware (branch `mcmaster-hardware`, 2026-12-16)
 
 - The CAD now uses the ordered hardware: deck and bezel 1.5 mm steel, M2.5 × 5 flat heads, M2.5 bezel inserts and holes, 6 mm (front) and 12 mm (back) keyboard standoffs, 4.5 mm hex.

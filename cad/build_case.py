@@ -92,7 +92,7 @@ PARAMS = dict(
     deck_post_od=7.0,
     kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
     kb_standoffs=(6, 12),      # keyboard plate standoffs: front row, back row (McMaster 95947A001 / A007)
-    standoff_lengths=(5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs (carrier + adapter pick from these)
+    standoff_lengths=(5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs (the carrier picks from these)
     standoff_af=4.5, plate_boss_od=6.5, plate_boss_min=1.0,
     standoff_seat_d=5.6,       # floor pocket around a standoff that sits below the floor surface (4.5 AF = 5.2 corners)
     # M2.5 x 5 flat head, 90 deg (92703A157, ISO 14581: head d 4.7, k 1.5 -> cone 5.5 at the head's top face)
@@ -113,7 +113,7 @@ PARAMS = dict(
     header_clear=1.0,          # 40-pin header top -> deck underside (the header stays on)
     cm4_hole_edge=5.0,         # back carrier holes -> deck back edge (room for the screw head)
     ffc_gap=6.0,               # carrier +X edge -> adapter inner edge (FFC folds)
-    ffc_fold=10.0,             # extra FFC length allowed for folds
+    ffc_insert=4.0,            # FFC length inside each connector; EST
     usbc_plug_ko=15.0,         # free length left of the carrier's USB-C for a (right-angle) plug
     # ---- right-side deck flange for the adapter (ONE bend: deck_t steel, flat brake)
     flange_h=None,             # deck top -> flange bottom; None = 2 x deck_t below the lowest port cutout
@@ -123,17 +123,9 @@ PARAMS = dict(
     flange_end_gap=3.0,        # adapter end -> flange end (along the wall)
     slot_clear=0.5,            # wall opening around the flange, each side (bend tolerance)
     port_cut_clear=0.4,        # flange cutouts around the port shells
-    ad_standoff=15,            # adapter standoffs; None = shortest stock length for the cutouts (12 hits the case's right wall)
-    ad_edge_gap=0.3,           # adapter PCB port edge -> flange inner face
-    # USB HDMI Adapter (no model yet): a box, ports on its outer edge, FFC connectors on the inner edge
-    # (placeholder until measured).  Hung under the deck components-up, port edge at the flange.
-    #   w = along the wall from its front end, d = in from the port edge.
-    hdmi_ad=dict(w=60.0, d=25.0, pcb_t=1.6,
-                 ports=[('usb_a', 9.0, 13.2, 7.0, 14.0), ('usb_a', 25.0, 13.2, 7.0, 14.0), ('hdmi', 45.0, 15.2, 6.0, 12.0)],
-                 #      (name, centre w, width, height above the PCB, depth from the port edge)
-                 holes=[(3.5, 21.5), (56.5, 21.5)],        # M2.5, (w, d)
-                 ffc20=(40.0, 21.0, 14.0, 4.0, 2.0),       # HDMI 20-pin 0.5 mm: centre (w, d), size along w, d, height
-                 ffc6=(12.0, 21.0, 9.0, 4.5, 2.0)),        # USB 6-pin 1.0 mm
+    ad_drop=15.0,              # deck underside -> adapter PCB top.  The board has NO mounting holes: a printed holder (not modelled
+                               #   yet, see HANDOFF.md) carries it.  12 put the placeholder into the right wall; min. is in the report.
+    ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
 
 
@@ -420,44 +412,43 @@ def cm4_layout(L, P, T):
     w_pcb = Q['w_pcb']
     # u: flange outer face at the wall, adapter inside it, carrier left of that
     uo = L['width'] - P['flange_inset']
-    ad = P['hdmi_ad']
+    ad = PARTS['hdmi_ad']
     u_ao = uo - t - P['ad_edge_gap']; u_ai = u_ao - ad['d']
     u0 = u_ai - P['ffc_gap'] - b['pcb'][3]
     v0 = v_back - P['cm4_hole_edge'] - max(y for _, y in C['holes'])
     Q.update(t=(u0, v0, w_pcb), uo=uo, u_ao=u_ao, u_ai=u_ai, v_back=v_back,
              usbc_left=u0 + C['dwg_boxes']['usb_c'][0],
              deck_holes=[(u0 + x, v0 + y) for x, y in C['holes']])
-    # adapter along the wall, ending flange_end_gap in front of the flange end at the deck back edge
-    v_ab = v_back - P['flange_end_gap']; v_af = v_ab - ad['w']
+    # adapter along the wall
+    v_af = v0; v_ab = v_af + ad['w']       # in line with the carrier: the FFC connectors then face each other
     Q['tab_v'] = (v_af - P['flange_end_gap'], v_back)
     # heights: cutouts >= 2 t below the flange-side bend tangent
     w_bt = dw0 - r
     cc = P['port_cut_clear']
-    ph = max(p_[3] for p_ in ad['ports'])
+    ph = max(p_[3] for p_ in ad['ports'].values())
     need_ad = dw0 - (w_bt - 2 * t - cc - ph)
-    Lad = P['ad_standoff'] or min(l for l in stock if l >= need_ad - 1e-6)
+    Lad = P['ad_drop']
     if Lad < need_ad - 1e-6:
-        L['notes'].append('adapter standoffs %.0f mm: the port cutouts come within 2 x deck_t of the bend (needs %.1f)' % (Lad, need_ad))
+        L['notes'].append('ad_drop %.1f: the port cutouts come within 2 x deck_t of the bend (needs %.1f)' % (Lad, need_ad))
     pt = dw0 - Lad
-    cuts = [(v_af + wc - pw / 2 - cc, pt - cc, v_af + wc + pw / 2 + cc, pt + h_ + cc) for _, wc, pw, h_, _d in ad['ports']]
+    cuts = [(v_af + wc - pw / 2 - cc, pt + z0_ - cc, v_af + wc + pw / 2 + cc, pt + z1_ + cc) for wc, pw, z0_, z1_, _o, _d in ad['ports'].values()]
     cut_bot = min(c_[1] for c_ in cuts)
     w_fb = (dw1 - P['flange_h']) if P['flange_h'] else cut_bot - 2 * t
     if w_fb > cut_bot - t:
         L['notes'].append('flange_h leaves less than deck_t under the port cutouts')
     BA = math.pi / 2 * (r + P['k_factor'] * t)
-    Q.update(ad_standoff=Lad, ad_pcb_top=pt, ad_v=(v_af, v_ab), cuts=cuts, w_fb=w_fb, w_bt=w_bt, r=r, BA=BA,
+    Q.update(ad_drop=Lad, ad_drop_min=need_ad, ad_pcb_top=pt, ad_v=(v_af, v_ab), cuts=cuts, w_fb=w_fb, w_bt=w_bt, r=r, BA=BA,
              u_c=uo - t - r, flange_h=dw1 - w_fb, flange_flat=w_bt - w_fb,
-             cut_to_bend=w_bt - max(c_[3] for c_ in cuts),
-             ad_holes=[(u_ao - d_, v_af + w_) for w_, d_ in ad['holes']])
+             cut_to_bend=w_bt - max(c_[3] for c_ in cuts))
     # FFC runs: carrier bottom-side connector at its +X edge -> adapter connector (top side, inner edge)
     ffc = {}
     for name, ex, key in (('HDMI1 20-pin 0.5', 'hdmi1', 'ffc20'), ('USB 6-pin 1.0', 'usb6', 'ffc6')):
         x, y = C['ffc_exit'][ex]
         a = V(u0 + x, v0 + y, w_pcb - C['pcb_t'] - 1.2)
-        f = ad[key]
-        bpt = V(u_ao - f[1], v_af + f[0], pt + f[4] / 2)
+        f = ad['ffc'][key]
+        bpt = V(u_ao + f[3], v_af + f[0], pt + f[4] / 2)
         d = bpt - a
-        ffc[name] = dict(a=a, b=bpt, run=abs(d.x) + abs(d.y) + abs(d.z), need=abs(d.x) + abs(d.y) + abs(d.z) + P['ffc_fold'])
+        ffc[name] = dict(a=a, b=bpt, run=abs(d.x) + abs(d.z), side=d.y, need=abs(d.x) + abs(d.z) + 2 * P['ffc_insert'])
     Q['ffc'] = ffc
     # deck post in front of the carrier (between it and the detour)
     dc = L['detour']['t']
@@ -592,7 +583,7 @@ def width_room(base, top, L0):
     room['lid: panel + bezel screws'] = ((M['lid_wall'][1] - M['lid_wall'][0]) * s
                                          - (PARTS['panel']['long'] + 2 * P['panel_gap'] + 2 * 8.0))
     if P['host'] == 'cm4':   # battery, post, daughterboard, USB-C plug, carrier, FFC gap, adapter (partly in the wall)
-        C = PARTS['cm4']; ad = P['hdmi_ad']
+        C = PARTS['cm4']; ad = PARTS['hdmi_ad']
         in_wall = (L0['width'] - L0['xr']) - P['flange_inset'] - P['deck_t'] - P['ad_edge_gap']
         room['back row: battery, daughterboard, CM4 carrier + adapter'] = (L0['xr'] - L0['xl']) - (
             P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + P['usbc_plug_ko']
@@ -841,7 +832,7 @@ def run(export=True, check=True, **over):
     deck_l = er.removeSplitter()
     if len(deck_l.Solids) > 1:
         deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
-    extra_holes = (L['cm4']['deck_holes'] + L['cm4']['ad_holes']) if P['host'] == 'cm4' else []
+    extra_holes = L['cm4']['deck_holes'] if P['host'] == 'cm4' else []
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
                         [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts'] + extra_holes])
     deck_flat, bend_lines = deck_l, []
@@ -981,7 +972,7 @@ def cm4_top(P):
 
 def cm4_build(L, P, T, feat, grp):
     """carrier + adapter + standoffs + cable keep-outs as document objects (host='cm4')"""
-    Q = L['cm4']; C = PARTS['cm4']; ad = P['hdmi_ad']
+    Q = L['cm4']; C = PARTS['cm4']; ad = PARTS['hdmi_ad']
     dw0 = L['deck']['w'][0]
     pl = T.place(Q['t'])
     parts_ = cm4_parts(P, Q['hs'])
@@ -995,22 +986,14 @@ def cm4_build(L, P, T, feat, grp):
     hx, hy = (r_[0] + r_[2]) / 2 + P['heatsink_off'][0], (r_[1] + r_[3]) / 2 + P['heatsink_off'][1]
     z0 = C['cm4_stack'] + C['cm4_t'] + hh
     feat('gap_pad', box(hx - hl / 2, hy - hw_ / 2, z0, hx + hl / 2, hy + hw_ / 2, z0 + Q['pad_built']), (0.6, 0.6, 0.9), 40, grp, pl)
-    # adapter placeholder (in T): PCB, ports at the outer edge, FFC connectors at the inner edge
-    v_af, _ = Q['ad_v']; pt = Q['ad_pcb_top']; ua, ui = Q['u_ao'], Q['u_ai']
-    sh = [Part.makeBox(ad['d'], ad['w'], ad['pcb_t'], V(ui, v_af, pt - ad['pcb_t']))]
-    for _, wc, pw, h_, dd in ad['ports']:
-        sh.append(Part.makeBox(dd, pw, h_, V(Q['uo'] - P['flange_inset'] - dd, v_af + wc - pw / 2, pt)))
-    for key in ('ffc20', 'ffc6'):
-        f = ad[key]
-        sh.append(Part.makeBox(f[3], f[2], f[4], V(ua - f[1] - f[3] / 2, v_af + f[0] - f[2] / 2, pt)))
-    feat('hdmi_adapter', T.shape(Part.makeCompound(sh)), (0.2, 0.4, 0.8), 0, grp)
-    # M2.5 F-F hex standoffs: carrier (4) and adapter (2), deck underside down to the boards
+    # USB HDMI Adapter (measured), in line with the carrier, ports through the flange
+    feat('hdmi_adapter', read_cached(os.path.join(STEP_DIR, ad['file'])), (0.2, 0.4, 0.8), 0, grp, T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])))
+    # M2.5 F-F hex standoffs for the carrier (4), deck underside down to the board
     af = P['standoff_af']; rr = af / math.sqrt(3)
     def hexo(u, v, w0, h):
         pts = [V(u + rr * math.cos(math.radians(30 + 60 * k)), v + rr * math.sin(math.radians(30 + 60 * k)), w0) for k in range(7)]
         return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, h))
     hw = [hexo(u, v, dw0 - Q['standoff'], Q['standoff']) for u, v in Q['deck_holes']]
-    hw += [hexo(u, v, dw0 - Q['ad_standoff'], Q['ad_standoff']) for u, v in Q['ad_holes']]
     feat('hw_cm4_standoffs', T.shape(Part.makeCompound(hw)), (0.85, 0.7, 0.3), 0, grp)
     # lowest point of the carrier (its Shape carries its Placement; the Bottom part is unplaced)
     L['cm4_low_z'] = min(o.Shape.BoundBox.ZMin for o in grp.Group if o.Name in ('cm4_carrier', 'cm4_carrier_dwg', 'cm4_m2'))
@@ -1113,7 +1096,7 @@ def write_bezel_dxf(L, path):
 
 
 def cm4_report(L):
-    Q = L['cm4']; P = L['P']; C = PARTS['cm4']; t = P['deck_t']; ad = P['hdmi_ad']
+    Q = L['cm4']; P = L['P']; C = PARTS['cm4']; t = P['deck_t']; ad = PARTS['hdmi_ad']
     hl, hw_, hh = Q['hs']
     T = L['T']; u0, v0, wp = Q['t']
     out = ['', '## CM4 carrier (Waveshare CM4-IO-BASE-A), hung under the deck', '',
@@ -1142,12 +1125,12 @@ def cm4_report(L):
             '| flat flange past the bend | %.1f |' % Q['flange_flat'],
             '| port cutouts -> bend tangent | %.1f (min 2 × t = %.1f) |' % (Q['cut_to_bend'], 2 * t),
             '| wall opening | flange length + 2 × %.1f, down to %.1f below the deck top |' % (P['slot_clear'], Q['flange_h'] + P['slot_clear']),
-            '| adapter (placeholder %.0f × %.0f) | components up on 2 × M2.5 F-F %d mm, port edge %.1f inside the flange |'
-            % (ad['w'], ad['d'], Q['ad_standoff'], P['ad_edge_gap']),
+            '| adapter (measured, %.1f × %.2f) | components up, PCB top %.1f below the deck (min %.1f for the cutouts), port edge %.2f inside the flange; no mounting holes, **holder not modelled yet** |'
+            % (ad['w'], ad['d'], Q['ad_drop'], Q['ad_drop_min'], P['ad_edge_gap']),
             '', 'Flat pattern: `deck_plate.dxf` (cut outline on layer 0, bend centre line on `BEND_DOWN_90_R%.1f`, tangents on `BEND_TANGENTS`). Formed: `deck_plate.step`.' % Q['r'],
-            '', '### FFC runs (carrier -> adapter, 60 mm cables)', '', '| cable | straight run | with %.0f fold allowance | 60 mm spare |' % P['ffc_fold'], '|---|---|---|---|']
+            '', '### FFC runs (carrier -> adapter)', '', '| cable | connector mouth to mouth | sideways offset | shortest cable (+ 2 x %.0f inserted) |' % P['ffc_insert'], '|---|---|---|---|']
     for n, f in Q['ffc'].items():
-        out.append('| %s | %.1f | %.1f | %.1f |' % (n, f['run'], f['need'], 60 - f['need']))
+        out.append('| %s | %.1f | %+.1f | %.1f |' % (n, f['run'], f['side'], f['need']))
     out += ['', 'Both carrier connectors are on its bottom side and the adapter\'s on its top: check the FFC contact sides (same-side / opposite-side) when ordering.',
             '', '### Cable keep-outs (in the clash check)', '',
             '- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) over the daughterboard to a right-angle USB-C plug.',

@@ -72,24 +72,33 @@ PARAMS = dict(
     detour_to_batt=2.0,
     batt_side_gap=1.0, batt_back_gap=0.5, batt_under=9.0, shelf_clear=0.3,
     pi_w=85.0, pi_d=56.0, pi_pcb_t=1.4, pi_top=17.5, pi_standoff=3.0, pi_side_gap=2.5, pi_back_gap=2.5,
-    db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=3.0,
+    db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=1.0,   # taped to the floor (1 mm VHB), no bosses
     plug_hole_d=11.0,
-    bezel_t=1.6,         # FR4 1.6 (thin steel later: just lower this)
+    bezel_t=1.5,         # steel (FR4 alternative: 1.6)
+    bezel_screw='M2.5',  # same M2.5 x 5 flat head as the deck
     panel_gap=0.6, fpc_bend=4.0, bezel_win_margin=1.0,
     modos_gap_below=2.5, usb_cut=(12.0, 7.0), btn_cut_margin=2.5,
+    # insert pockets (d, depth): STILL THE OLD STRAIGHT POCKETS.  The McMaster inserts (94180A321 / 94180A307) are tapered;
+    # the final sizes wait for the insert test block.  Catalogue: M2.5 d 3.86 x >= 4.4, M2 d 3.0 x >= 3.9, 8 deg taper.
     insert_m25=(3.6, 4.5), insert_m2=(3.2, 3.5), relief_m25=2.7, relief_m2=2.3, relief_depth=4.0,
+    lid_skin_min=1.5,          # lid left over the relief holes
     squeeze=10.5,        # mm taken out of the width (round 3 fit-tested); None = squeeze_frac of the most that fits
     squeeze_frac=0.5,
     squeeze_x=(36.0, 214.0),   # (scale-1 x) only the part between these is narrowed; ends stay exact
-    deck_t=1.6,          # lower deck sheet (FR4 1.6; steel later -- top stays flush, bottom rises)
+    deck_t=1.5,          # lower deck sheet, steel (FR4 alternative: 1.6 -- top stays flush, bottom moves)
     deck_top_w=0.0,      # deck top face = base parting face
     deck_clear=0.3,      # deck edge -> inner walls
     deck_key_margin=0.8, # deck openings around keycaps
     deck_post_od=7.0,
     kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
-    standoff_lengths=(3, 4, 5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs, 5 mm AF
-    standoff_af=5.0, plate_boss_od=6.5, plate_boss_min=1.0,
-    bottom_cbore=(5.2, 2.2),   # counterbore for the M2.5 screw coming up through the floor (d, depth)
+    kb_standoffs=(6, 12),      # keyboard plate standoffs: front row, back row (McMaster 95947A001 / A007)
+    standoff_lengths=(5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs (carrier + adapter pick from these)
+    standoff_af=4.5, plate_boss_od=6.5, plate_boss_min=1.0,
+    standoff_seat_d=5.6,       # floor pocket around a standoff that sits below the floor surface (4.5 AF = 5.2 corners)
+    # M2.5 x 5 flat head, 90 deg (92703A157, ISO 14581: head d 4.7, k 1.5 -> cone 5.5 at the head's top face)
+    fh_len=5.0, fh_cone_d=5.5, fh_k=1.5, fh_bore_d=5.2,
+    kb_screw_engage=2.5,       # thread of the floor screw in the standoff (front row: whatever a flush head gives)
+    kb_screw_sink=0.25,        # head top inside the bottom face (the axis is tilted 6.2 deg)
     keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
     lid_angle=0.0,       # view only
     host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A hung under the deck
@@ -114,6 +123,7 @@ PARAMS = dict(
     flange_end_gap=3.0,        # adapter end -> flange end (along the wall)
     slot_clear=0.5,            # wall opening around the flange, each side (bend tolerance)
     port_cut_clear=0.4,        # flange cutouts around the port shells
+    ad_standoff=15,            # adapter standoffs; None = shortest stock length for the cutouts (12 hits the case's right wall)
     ad_edge_gap=0.3,           # adapter PCB port edge -> flange inner face
     # USB HDMI Adapter (no model yet): a box, ports on its outer edge, FFC connectors on the inner edge
     # (placeholder until measured).  Hung under the deck components-up, port edge at the flange.
@@ -302,9 +312,6 @@ def compute(meas=None, **over):
         bosses.append(b)
     for (x, y) in (L['pi_holes'] if P['host'] == 'pi4' else ()):
         bosses.append(dict(kind='pi', x=x, y=y, z1=pz, od=6.0, thread='M2.5'))
-    x0_, y0_, _, x1_, y1_, _ = L['db_box']
-    for (x, y) in ((x0_ + 3, y0_ + 3), (x1_ - 3, y1_ - 3)):
-        bosses.append(dict(kind='db', x=x, y=y, z1=dbz, od=5.0, thread='M2'))
     L['bosses'] = bosses
     L['tilt_bosses'] = [dict(kind='detour', u=u_, v=v_, w1=w_dt, od=5.0, thread='M2') for u_, v_ in L['detour_holes']]
 
@@ -322,20 +329,21 @@ def compute(meas=None, **over):
         pocket_z = max(P['floor_min'], T.g(u_, v_, w_kb - 2.0).z)
         fz = min(floor, pocket_z)
         h = (pz - fz) / ca_
-        Ls = [l for l in P['standoff_lengths'] if l <= h - P['plate_boss_min']]
-        Lst = max(Ls) if Ls else None
+        Lst = P['kb_standoffs'][0 if hy < 0 else 1]
         if isinstance(sel, (list, tuple)):
             pop = i in sel
         else:
             pop = any(abs(abs(hx) - x) < 0.1 for x in groups[sel])
-        mounts.append(dict(i=i, u=u_, v=v_, h=h, L=Lst, w_top=w_pb - (Lst or 0), populated=pop and Lst is not None))
-        if Lst is None:
-            L['notes'].append('plate hole %d: only %.1f mm under the plate, no stock standoff fits' % (i, h))
+        # floor screw (flat head, from below): its top face at w_head, never proud of the bottom face (z = 0)
+        w_top = w_pb - Lst
+        w_exit = (-T.pl.Base.z - v_ * math.sin(T.a)) / math.cos(T.a)
+        w_head = max(w_exit + P['kb_screw_sink'], w_top - (P['fh_len'] - P['kb_screw_engage']))
+        mounts.append(dict(i=i, u=u_, v=v_, h=h, L=Lst, w_top=w_top, populated=pop, w_exit=w_exit, w_head=w_head,
+                           engage=P['fh_len'] - (w_top - w_head), land=w_top - w_head - P['fh_k'], boss=h - Lst))
     L['plate_mounts'] = mounts
     for m in mounts:
-        if m['L'] is not None:
-            L['tilt_bosses'].append(dict(kind='kbplate', u=m['u'], v=m['v'], w1=m['w_top'], od=P['plate_boss_od'],
-                                         thread=None, bottom_screw=True))
+        L['tilt_bosses'].append(dict(kind='kbplate', u=m['u'], v=m['v'], w1=m['w_top'], od=P['plate_boss_od'],
+                                     thread=None, bottom_screw=True, w_head=m['w_head'], seat=m['boss'] < 0))
 
     # ---- lower deck: flat sheet in T, top flush with the parting face
     dt_w1 = P['deck_top_w']; dt_w0 = dt_w1 - P['deck_t']
@@ -427,7 +435,9 @@ def cm4_layout(L, P, T):
     cc = P['port_cut_clear']
     ph = max(p_[3] for p_ in ad['ports'])
     need_ad = dw0 - (w_bt - 2 * t - cc - ph)
-    Lad = min(l for l in stock if l >= need_ad - 1e-6)
+    Lad = P['ad_standoff'] or min(l for l in stock if l >= need_ad - 1e-6)
+    if Lad < need_ad - 1e-6:
+        L['notes'].append('adapter standoffs %.0f mm: the port cutouts come within 2 x deck_t of the bend (needs %.1f)' % (Lad, need_ad))
     pt = dw0 - Lad
     cuts = [(v_af + wc - pw / 2 - cc, pt - cc, v_af + wc + pw / 2 + cc, pt + h_ + cc) for _, wc, pw, h_, _d in ad['ports']]
     cut_bot = min(c_[1] for c_ in cuts)
@@ -527,6 +537,12 @@ def cylx(r, x0, x1, y, z):
 
 def insert_of(P, thread):
     return P['insert_m25'] if thread == 'M2.5' else P['insert_m2']
+
+
+def csk(P, u, v, w_face, sg):
+    """90 deg countersink for the M2.5 flat head: the head's top face at w_face, the shank going toward sg * w"""
+    r0 = P['fh_cone_d'] / 2; r1 = P['relief_m25'] / 2
+    return Part.makeCone(r0, r1, r0 - r1, V(u, v, w_face), V(0, 0, sg))
 
 
 def redrill_pins(shape, s, d):
@@ -759,10 +775,12 @@ def run(export=True, check=True, **over):
         c = T.shape(Part.makeCylinder(rr, 80, V(b['u'], b['v'], b['w1'] - 80))).common(floor_clip)
         solids.append(c)
         if b.get('bottom_screw'):   # screw comes up through the floor into the standoff
-            w_exit = (-T.pl.Base.z - b['v'] * math.sin(T.a)) / math.cos(T.a)    # axis meets z = 0
-            cd, ct = P['bottom_cbore']
-            cuts += [T.shape(Part.makeCylinder(P['relief_m25'] / 2, b['w1'] - w_exit + 2, V(b['u'], b['v'], w_exit - 1))),
-                     T.shape(Part.makeCylinder(cd / 2, ct + 3, V(b['u'], b['v'], w_exit - 3)))]
+            wh = b['w_head']
+            cuts += [T.shape(Part.makeCylinder(P['relief_m25'] / 2, b['w1'] - wh + 2, V(b['u'], b['v'], wh - 1))),
+                     T.shape(csk(P, b['u'], b['v'], wh, +1)),
+                     T.shape(Part.makeCylinder(P['fh_bore_d'] / 2, 12, V(b['u'], b['v'], wh - 12)))]
+            if b['seat']:           # the standoff's foot goes into the floor
+                cuts.append(T.shape(Part.makeCylinder(P['standoff_seat_d'] / 2, 3, V(b['u'], b['v'], b['w1']))))
         if not b.get('thread'):
             continue
         dia, dep = insert_of(P, b['thread'])
@@ -829,6 +847,8 @@ def run(export=True, check=True, **over):
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
+    deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts'] + extra_holes])   # drill press, not in the DXF
+    L['n_deck_screws'] = len(L['deck_posts'] + extra_holes)
     deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
     step('deck done', fit=True)
 
@@ -848,7 +868,7 @@ def run(export=True, check=True, **over):
 
     lsol, lc2 = [], []
     for kind, pts, w0f, od, thread in (
-            ('bezel', L['bezel_screws'], lambda: bw1, 6.0, 'M2'),
+            ('bezel', L['bezel_screws'], lambda: bw1, 6.0, P['bezel_screw']),
             ('mb', L['mb_holes'], lambda: L['mb_pcb_top'], 5.5, 'M2'),
             ('pad', L['panel_pads'], lambda: L['panel']['t'][2] + 0.3, 5.0, None),
             ('guide', L['adapter_guides'], lambda: L['board_bot'] - 0.5, 2.5, None)):
@@ -860,8 +880,12 @@ def run(export=True, check=True, **over):
             lsol.append(T.shape(Part.makeCylinder(od / 2, ws + 1.0 - w0, V(u_, v_, w0))))
             if thread:
                 dia, dep = insert_of(P, thread)
+                rel = P['relief_m25'] if thread == 'M2.5' else P['relief_m2']
+                rd = min(P['relief_depth'], ws - P['lid_skin_min'] - w0 - dep)     # never thin the lid's outside
+                if rd < 0:
+                    L['notes'].append('%s insert at (%.1f, %.1f): only %.1f mm of lid left over the pocket' % (kind, u_, v_, ws - w0 - dep))
                 lc2 += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(u_, v_, w0 - 0.2))),
-                        T.shape(Part.makeCylinder((P['relief_m2']) / 2, dep + P['relief_depth'], V(u_, v_, w0)))]
+                        T.shape(Part.makeCylinder(rel / 2, dep + max(rd, 0.0), V(u_, v_, w0)))]
     # Modos: USB-C slot through the right wall, button strip + LED window through the skin
     uc = L['usb_cut']
     lc2.append(T.shape(Part.makeBox(30, uc[2] - uc[0], uc[3] - uc[1], V(L['mb_box'][3] - 2, uc[0], uc[1]))))
@@ -878,7 +902,8 @@ def run(export=True, check=True, **over):
     bez = Part.makeBox(br[2] - br[0], br[3] - br[1], bw1 - bw0, V(br[0], br[1], bw0))
     w_ = L['window']
     bez = bez.cut(Part.makeBox(w_[2] - w_[0], w_[3] - w_[1], 10, V(w_[0], w_[1], bw0 - 5)))
-    bez = bez.cut([Part.makeCylinder(1.1, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']])
+    bez = bez.cut([Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']] +
+                  [csk(P, u_, v_, bw0, +1) for u_, v_ in L['bezel_screws']])       # countersunk on the outside (facing the keys)
     bezel_local = bez
     bezel = feat('lid_bezel', T.shape(bez), (0.15, 0.30, 0.15), 0, lid)
     step('lid done', fit=True)
@@ -1068,7 +1093,7 @@ def write_face_dxf(shape_local, w, path, extra=()):
     for lay, u0_, v0_, u1_, v1_ in extra:
         ents.append('0\nLINE\n8\n%s\n62\n1\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n'
                     % (lay, u0_ - ox, v0_ - oy, u1_ - ox, v1_ - oy))
-    open(path, 'w').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
 
 
 def write_bezel_dxf(L, path):
@@ -1083,8 +1108,8 @@ def write_bezel_dxf(L, path):
             ents.append('0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a - ox, b - oy, c - ox, d - oy))
     rect(*br); rect(*w)
     for (u, v) in L['bezel_screws']:
-        ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n1.1\n' % (u - ox, v - oy))
-    open(path, 'w').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+        ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (u - ox, v - oy, L['P']['relief_m25'] / 2))
+    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
 
 
 def cm4_report(L):
@@ -1140,12 +1165,15 @@ def write_report(L):
              '| lid skin plateau (w) | %.2f |' % (M['lid_skin'] * L['s']),
              '| bezel | %.1f x %.1f x %.1f |' % (L['bezel']['rect'][2] - L['bezel']['rect'][0],
                                                  L['bezel']['rect'][3] - L['bezel']['rect'][1], L['P']['bezel_t'])]
-    lines += ['', '## Keyboard plate mounts (M2.5 F-F hex standoffs, 5 mm AF)', '',
-              '| hole | x | row | space under plate | standoff | fitted |', '|---|---|---|---|---|---|']
+    lines += ['', '## Keyboard plate mounts (M2.5 F-F hex standoffs, %.1f mm AF)' % L['P']['standoff_af'], '',
+              'Floor screws: M2.5 x 5 flat head from below. Thread = in the standoff; land = floor left between the cone and the standoff.', '',
+              '| hole | x | row | space under plate | standoff | boss (- = pocket) | thread | land | fitted |', '|---|---|---|---|---|---|---|---|---|']
     for m in L.get('plate_mounts', []):
         hx, hy = PARTS['kb']['plate_holes'][m['i']]
-        lines.append('| %d | %+.1f | %s | %.1f | %s | %s |' % (m['i'], hx, 'front' if hy < 0 else 'back', m['h'],
-                     ('%d mm' % m['L']) if m['L'] else '—', 'yes' if m['populated'] else 'spare'))
+        lines.append('| %d | %+.1f | %s | %.1f | %d mm | %+.1f | %.1f | %.1f | %s |' % (m['i'], hx, 'front' if hy < 0 else 'back',
+                     m['h'], m['L'], m['boss'], m['engage'], m['land'], 'yes' if m['populated'] else 'spare'))
+    lines += ['', 'Screws through the deck: %d.  Insert pockets are still the old straight ones: M2.5 %.2f x %.1f, M2 %.2f x %.1f.'
+              % ((L.get('n_deck_screws', 0),) + L['P']['insert_m25'] + L['P']['insert_m2'])]
     if 'cm4' in L:
         lines += cm4_report(L)
     lines += ['', '## Width room (mm that could come out, per constraint)', '']
@@ -1153,7 +1181,7 @@ def write_report(L):
     lines += ['- **taken: %.1f** (most %.1f)' % (L['squeeze'], L.get('width_room_max', 0))]
     if L['notes']:
         lines += ['', '## Notes'] + ['- ' + n for n in L['notes']]
-    open(os.path.join(OUT, 'report.md'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
 
 if __name__ == '__main__':

@@ -114,7 +114,7 @@ def check(doc, L):
     lines += ['', '## Lid opening sweep', '']
     lines += ['- %d°: %s hits %s (%.1f mm³)' % t for t in sweep] or ['- no collisions']
     os.makedirs(W.OUT, exist_ok=True)
-    open(os.path.join(W.OUT, 'interference.md'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(W.OUT, 'interference.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
     W.step('clash check done: %d clashes, %d sweep hits' % (len(res), len(sweep)))
     return res, sweep

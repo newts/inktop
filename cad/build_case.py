@@ -77,6 +77,7 @@ PARAMS = dict(
     bezel_t=1.5,         # steel (FR4 alternative: 1.6)
     bezel_screw='M2.5',  # same M2.5 x 5 flat head as the deck
     panel_gap=0.6, fpc_bend=4.0, bezel_win_margin=1.0,
+    modos_cutouts=False,       # lid openings for the Modos USB-C, buttons and LEDs: closed while the board looks for a new place (HANDOFF.md)
     modos_gap_below=2.5, usb_cut=(12.0, 7.0), btn_cut_margin=2.5,
     # insert pockets (d, depth): STILL THE OLD STRAIGHT POCKETS.  The McMaster inserts (94180A321 / 94180A307) are tapered;
     # the final sizes wait for the insert test block.  Catalogue: M2.5 d 3.86 x >= 4.4, M2 d 3.0 x >= 3.9, 8 deg taper.
@@ -971,12 +972,13 @@ def run(export=True, check=True, **over):
                 lc2 += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(u_, v_, w0 - 0.2))),
                         T.shape(Part.makeCylinder(rel / 2, dep + max(rd, 0.0), V(u_, v_, w0)))]
     # Modos: USB-C slot through the right wall, button strip + LED window through the skin
-    uc = L['usb_cut']
-    lc2.append(T.shape(Part.makeBox(30, uc[2] - uc[0], uc[3] - uc[1], V(L['mb_box'][3] - 2, uc[0], uc[1]))))
-    bc_ = L['btn_cut']
-    lc2.append(T.shape(Part.makeBox(bc_[2] - bc_[0], bc_[3] - bc_[1], 30, V(bc_[0], bc_[1], L['mb_box'][5] - 1))))
-    le = L['led_cut']
-    lc2.append(T.shape(Part.makeBox(le[2] - le[0], le[3] - le[1], 30, V(le[0], le[1], L['mb_box'][5] - 1))))
+    if P['modos_cutouts']:
+        uc = L['usb_cut']
+        lc2.append(T.shape(Part.makeBox(30, uc[2] - uc[0], uc[3] - uc[1], V(L['mb_box'][3] - 2, uc[0], uc[1]))))
+        bc_ = L['btn_cut']
+        lc2.append(T.shape(Part.makeBox(bc_[2] - bc_[0], bc_[3] - bc_[1], 30, V(bc_[0], bc_[1], L['mb_box'][5] - 1))))
+        le = L['led_cut']
+        lc2.append(T.shape(Part.makeBox(le[2] - le[0], le[3] - le[1], 30, V(le[0], le[1], L['mb_box'][5] - 1))))
     nt = nt.fuse(lsol).cut(lc2)
     nt = redrill_pins(nt, s, P['keep_pin_d']).removeSplitter()
     doc.removeObject(ref_t.Name)

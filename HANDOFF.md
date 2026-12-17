@@ -46,12 +46,13 @@ Agree the concept with the user before modelling it in detail.
 
 **Test print:** flange and adapter only, with a strip of card or a printed flange, before the steel is cut.
 
-## Task 2: ribbon cables (ask the user before they buy longer ones)
-With the boards end to end, the connectors are only about 8 mm apart (HDMI 7.6, USB 8.6, mouth to mouth), and within 0.1 mm of being in line. The shortest cable that reaches is about 16 mm. **So longer cables probably aren't needed; a long one has to be folded away under the carrier** (15.9 mm is free below the carrier).
-- Ask for: the length of the cables that came with the kit, and whether their contacts are on the **same side or opposite sides** at the two ends.
-- The carrier's connectors are on its bottom, the adapter's on its top. Check which contact type that needs by plugging the kit cables in with the boards lying as they will in the laptop: end to end, both with their jacks up.
-- If the kit cables only work folded, `ffc_gap` (6 mm now, carrier edge to adapter) can grow: the back row has about 11 mm spare at the current width.
-- HDMI over a ribbon is high speed: keep it short, and no sharp creases.
+## Task 2: ribbon cables (use the kit's, find room for the slack)
+The kit cables are **60 mm, with contacts on opposite sides at the two ends** (checked by the user, 2026-12-17). That's the right type for this layout: the carrier's connectors are under its PCB and the adapter's are on top, and both have their contacts on the PCB side. So the cable's contacts face up at the carrier and down at the adapter.
+- With both boards jacks up and end to end, neither cable crosses the other, and the connectors line up within 0.1 mm. They only seem to cross when one board is upside down, which is the only way to see both sets of connectors at once.
+- The mouths are only about 8 mm apart (HDMI 7.6, USB 8.6). With about 4 mm in each connector (est.), that leaves about 44 mm of slack per cable.
+- **To do:** give the slack a path. Suggested: down through the gap between the boards, a flat loop under the carrier (15.9 mm free below its lowest part), and back up. Raise `ffc_gap` from 6 to about 10-12 so the bends aren't tight; the back row has about 11 mm spare at the current width. Add the loop as a keep-out in the clash check, clear of `KEEPOUT_usb_kb`.
+- No sharp creases, above all in the HDMI one. Don't let the holder (task 1) block the gap or the latches.
+- Ask whether the user has bench-tested HDMI and USB through the cables with the boards laid out like this.
 
 ## Task 3: front-corner deck screws (agreed with the user)
 The two front-corner deck holes (u 8.3 and 273.7, v -195.5 in T) run off the deck's edge where its corners are chamfered. Move them inward, with their inserts.

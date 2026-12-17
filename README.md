@@ -33,16 +33,16 @@ freecadcmd -c "import sys; sys.path.insert(0,'.'); import build_case as W; W.run
 Or in the FreeCAD GUI with the bridge macro running. Board STEPs are cached as BREP in `cad/.brep_cache/`; delete it to force a re-read.
 
 ## Hardware BOM
-**Ordered from McMaster on 2026-12-07.** This is the hardware for the round 4 design (CM4 carrier, steel deck and bezel). Some of it isn't in the CAD yet: see "CAD changes this hardware needs" below. Boards, cells, the panel, and the printed and lasered parts aren't listed.
+**Ordered from McMaster on 2026-12-07.** This is the hardware for the round 4 design (CM4 carrier, steel deck and bezel). The CAD matches it except for the insert pockets and the switch board: see "Hardware still open in the CAD" below. Boards, cells, the panel, and the printed and lasered parts aren't listed.
 
 The rules: as few types as possible, Torx drive, 90° countersunk flat heads everywhere (they look industrial, and they sit flush on the deck and bezel), and one length per thread size.
 
 ### What was ordered
 | McMaster | part | qty ordered | used | where |
 |---|---|---|---|---|
-| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 21 | deck supports 12, bezel 5, battery board 4 |
+| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 20 | deck supports 11, bezel 5, battery board 4 |
 | 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 11 | Detour 4, Modos 3, switch board 4 |
-| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 37 + adapter | deck 12, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board), plus the flange adapter board |
+| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 40 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board), USB HDMI Adapter 4 (2 and 2, placeholder) |
 | 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 11 | Detour 4, Modos 3, switch board 4 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 4 | CM4 carrier, hung under the deck |
@@ -51,29 +51,29 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 
 Already on hand: **M3 × 40** screws for the two hinge pins (they go in the Ø3.05 bores; use a nut or threadlocker to keep them in), and some M2.5 × 5 DIN 965 A2 (Phillips) countersunk as backup.
 
+**Still to buy:** 2 × M2.5 F-F 15 mm hex standoffs for the USB HDMI Adapter. Wait until the real adapter is measured. With the placeholder, the spare 12 mm ones put the adapter into the right wall.
+
 Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts now; it gets taped in wherever it fits.
 
 ### Stack-ups (why these lengths work)
 - **Deck and bezel (1.5 mm steel):** an M2.5 × 5 flat head leaves 3.5 mm of thread below the sheet, which goes into the 3.4 mm insert and on into the 4 mm relief hole under it.
 - **Battery board (1.6 PCB):** about 3.4 mm into the insert. The head sits about 1 mm proud on the plain PCB hole, which is fine for this load.
-- **Keyboard front standoffs (6 mm):** the top screw goes 3.5 mm in through the 1.5 mm plate, and the bottom screw about 1.5 mm through the floor. That's 5 mm of a 6 mm standoff, so they don't meet. The standoff sits about 0.2 mm into a pocket in the floor where the 1.8 mm boss used to be, so **the plate height doesn't change**. Normal-profile caps still fit.
-- **Keyboard back standoffs (12 mm):** plenty of room.
+- **Keyboard front standoffs (6 mm):** the standoff sits 0.2 mm into a pocket in the floor, so **the plate height doesn't change** and normal-profile caps still fit. Measured on the model, the floor under it is about 2.6 mm (2.3 in the hex recesses), so the floor screw reaches 2.7 mm into the standoff and leaves a 0.8 mm land above its cone.
+  - **Don't countersink the keyboard plate's top holes.** On the plain Ø2.7 hole the head stands about 1.4 mm proud (it's hidden under the deck) and the screw goes in about 2.1 mm: 4.8 of 6 mm used. Countersunk flush it would go in 3.5 mm and the two screws would meet. If they ever do, use an M2.5 × 4 on top.
+- **Keyboard back standoffs (12 mm):** on a 1 mm boss. The floor screw's head is sunk about 3.5 mm into the floor, so 2.5 mm of it reaches the standoff.
 - **CM4 carrier (10 mm standoffs):** the carrier hangs upside down, with the CM4 facing the deck. The 40-pin header stays (9.0 mm tall; it may get used for low-battery GPIO), and it sets the gap. Screws: 3.5 mm in from the deck and about 3.75 mm in through the 1.25 mm carrier, so 7.25 mm of 10 mm.
   - **Heatsink block:** 10 − 4.2 (CM4 on its 3 mm connector stack) − ~1.2 (gap pad, squeezed from 1.5) ≈ **4.6 mm** of copper or aluminium. Machine it to the number the build reports.
 - **M2 boards:** M2 × 6 through 1.6 (Detour, switch board) or 0.88 (Modos) runs past the 2.9 mm insert into the relief hole. That's fine as long as every M2 insert has a relief.
 
-### CAD changes this hardware needs
-Not done yet. These need a FreeCAD session (see `.claude/commands/cm4-carrier.md` for the CM4 part).
-- **Insert pockets to McMaster's tapered inserts:** M2.5 Ø3.86 (#24 drill), 8° taper, at least 4.4 deep; M2 Ø3.0, at least 3.9 deep. Keep the 4 mm relief holes. (`insert_m25`, `insert_m2`; the taper is new.)
-- **Bezel to M2.5:** lid bezel inserts M2 → M2.5 (the 6.0 mm OD bosses take it), and bezel holes Ø2.2 → Ø2.7.
-- **Keyboard plate:** a 90° countersink on the bottom face in place of the Ø5.2 counterbore. Front standoffs 4 → 6 mm with a 0.2 mm floor pocket. Check that the floor is thick enough there (it's only 2.0 inside the hex recesses).
-- **CM4:** hang the carrier on 10 mm standoffs at the four Pi-pattern holes, with 4 countersunk holes in the deck. Remove the Pi bosses and inserts.
-- **Switch board:** 4 M2 insert bosses for its 46.7 × 16.6 hole pattern.
-- **Daughterboard:** remove its 2 bosses.
-- `deck_t` and `bezel_t` → 1.5.
+### Hardware still open in the CAD
+- [ ] **Insert pockets: waiting for the insert test block.** The CAD still has the old straight pockets (M2.5 Ø3.6 × 4.5, M2 Ø3.2 × 3.5). Try the inserts in the test block, then set `insert_m25` / `insert_m2`. McMaster's catalogue sizes are M2.5 Ø3.86 and M2 Ø3.0, 8° taper, at least 4.4 and 3.9 deep; a trial build showed there is room for those. **Don't print the final case before this is done.** The taper isn't in the script yet.
+- [ ] **Switch board:** 4 M2 insert bosses (46.7 × 16.6 pattern) and the Ø5.3–5.4 button holes. It has no position in the lid yet, so there is nowhere to put them.
+- [ ] **Front-corner deck screws:** these two holes run off the deck's edge at the chamfered corners, so they're open notches, not full holes (the fit-test DXF has the same). Move them inward, along with their supports, before cutting steel.
+
+Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs with countersunk floor screws, 4.5 mm hex, daughterboard bosses removed, countersinks modelled in the deck and bezel (3D only: the DXFs keep the Ø2.7 holes), and the bezel inserts' relief holes shortened so they don't break through the lid.
 
 ### Steel deck and bezel notes
-- **Thickness: 1.5 mm (16 ga).** The deck's top stays flush with the wall tops whatever the thickness; a thinner sheet only raises its underside. Don't go below 1.5 mm: the M2.5 countersink is about 1.0 mm deep (Ø4.7) and needs a land under it.
+- **Thickness: 1.5 mm (16 ga).** The deck's top stays flush with the wall tops whatever the thickness; a thinner sheet only raises its underside. Don't go below 1.5 mm: a fully flush M2.5 countersink is about 1.4 mm deep (Ø5.5 at the surface), which already leaves almost no land.
 - **Insulation (it's conductive):** Kapton on the deck's underside over the battery board and the CM4 carrier. On the bezel's back, a strip along the panel's FPC edge, over the two driver chips on the glass ledge and the FPC fold.
 - **Finish:** raw mild steel rusts, especially outdoors. Clear-coat or oil it to keep the raw look, or cut it from stainless (304) instead.
 - Weight: about 0.4 kg for the deck and 0.2 kg for the bezel (rough, from the outlines).
@@ -94,10 +94,10 @@ The same countersunk screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 
 ## Assembly notes
 
 ### Countersinking the steel deck and bezel
-Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 16 in the deck (12 supports + 4 CM4) and 5 in the bezel.
+Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 17 in the deck (11 supports, 4 CM4, 2 adapter) and 5 in the bezel. Leave the keyboard plate's holes plain.
 1. Laser-cut a test coupon from the same sheet with a few Ø2.7 holes.
 2. Put the zero-flute countersink in the drill press. Run it slow (a few hundred rpm) with cutting oil. Clamp the work down; don't hold it by hand. The laser holes guide the cutter.
-3. On the coupon, set the depth stop until an M2.5 × 5 flat head sits flush or a hair under (about 1.0 mm deep, Ø4.7 at the surface).
+3. On the coupon, set the depth stop until an M2.5 × 5 flat head sits where you want it. The head is Ø4.7 with a thin straight rim, so fully flush takes about Ø5.5 and 1.4 mm deep, nearly through the sheet. Stopping at Ø4.7 (1.0 mm deep) keeps a stronger edge and leaves the head up to 0.4 mm proud.
 4. Cut all the holes at that setting. Check each with a screw as you go.
 5. Deburr the back side of each hole.
 6. Then apply the finish (clear coat or oil), then the Kapton.

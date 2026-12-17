@@ -1,5 +1,14 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4b: McMaster hardware (branch `mcmaster-hardware`, 2026-12-16)
+
+- The CAD now uses the ordered hardware: deck and bezel 1.5 mm steel, M2.5 × 5 flat heads, M2.5 bezel inserts and holes, 6 mm (front) and 12 mm (back) keyboard standoffs, 4.5 mm hex.
+- **Floor screws:** each flat head sits in a 90° cone with a bore below it, instead of the Ø5.2 counterbore. The head never stands proud of the case bottom. The front floor is about 2.6 mm under the standoffs, not 3.5 as the README assumed, so the keyboard plate's top holes must stay plain or the screws meet.
+- **Bezel inserts:** the relief holes of the two front ones came within about 0.1 mm of the lid's outside before this change, and would have broken through with the M2.5 pockets. Relief holes in the lid now always leave 1.5 mm (`lid_skin_min`).
+- **Adapter standoffs fixed at 15 mm** (`ad_standoff`). With 1.5 mm steel the script would have picked 12 mm, which puts the placeholder adapter into the right wall (72.7 mm³ clash).
+- The daughterboard's bosses are gone; its placeholder sits on 1 mm of tape.
+- **Open:** insert pocket sizes (waiting for the test block) and a position for the switch board.
+
 # Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
 
 The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is kept as `cad/inktop_pi4_round3.FCStd`, and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.

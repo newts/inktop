@@ -23,6 +23,9 @@ EXPECTED = {   # boards seated on their bosses touch by design
     frozenset(('KEEPOUT_usb_kb', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'PLACEHOLDER_kb_daughterboard')),
     frozenset(('KEEPOUT_usb_glider', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'KEEPOUT_usb_glider')),
 }
+DROP = (2, 5, 8, 11, 14, 17, 20, 25, 30, 40)   # mm above its seat, along the deck's normal
+DECK_SET = ('deck_plate', 'hdmi_adapter', 'hdmi_adapter_holder', 'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2',
+            'gap_pad', 'hw_cm4_standoffs')      # goes in as one piece
 SWEEP = (0, 20, 45, 70, 90, 100, 111, 120, 130, 150)
 
 
@@ -33,8 +36,9 @@ def check(doc, L):
              'PLACEHOLDER_kb_daughterboard', 'ENVELOPE_planned_caps', 'deck_plate', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
              'modos_mega_adapter',
              # host='cm4'
-             'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad', 'hdmi_adapter',
-             'hw_cm4_standoffs', 'KEEPOUT_5v', 'KEEPOUT_usb_kb', 'KEEPOUT_usb_glider']
+             'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad', 'hdmi_adapter', 'hdmi_adapter_holder',
+             'hw_cm4_standoffs', 'KEEPOUT_5v', 'KEEPOUT_usb_kb', 'KEEPOUT_usb_glider',
+             'KEEPOUT_ffc_hdmi', 'KEEPOUT_ffc_usb']
     lidset = {'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3', 'modos_mega_adapter'}
     objs = [doc.getObject(n) for n in names if doc.getObject(n)]
 
@@ -93,6 +97,23 @@ def check(doc, L):
         if G:
             G.updateGui()
 
+    # the deck with everything hung from it, lowered into the base (the cable keep-outs are left out)
+    up = L['T'].pl.Rotation.multVec(App.Vector(0, 0, 1))
+    drop = []
+    for d in DROP:
+        for an in DECK_SET:
+            if an not in sh:
+                continue
+            m = sh[an].copy(); m.translate(up * d)
+            for bn, bs in base_parts.items():
+                if bn in DECK_SET or bn.startswith('KEEPOUT') or not m.BoundBox.intersect(bs.BoundBox):
+                    continue
+                v = m.common(bs).Volume
+                if v > MIN_VOL:
+                    drop.append((d, an, bn, v))
+        if G:
+            G.updateGui()
+
     for n, c in clashes:
         o = doc.addObject('Part::Feature', n[:60])
         o.Shape = c
@@ -113,8 +134,10 @@ def check(doc, L):
         lines.append('| — | — | — | none |')
     lines += ['', '## Lid opening sweep', '']
     lines += ['- %d°: %s hits %s (%.1f mm³)' % t for t in sweep] or ['- no collisions']
+    lines += ['', '## Deck drop-in (with the carrier, adapter and holder on it)', '']
+    lines += ['- %d mm up: %s hits %s (%.1f mm³)' % t for t in drop] or ['- no collisions']
     os.makedirs(W.OUT, exist_ok=True)
-    open(os.path.join(W.OUT, 'interference.md'), 'w').write('\n'.join(lines) + '\n')
+    open(os.path.join(W.OUT, 'interference.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
-    W.step('clash check done: %d clashes, %d sweep hits' % (len(res), len(sweep)))
+    W.step('clash check done: %d clashes, %d sweep hits, %d drop-in hits' % (len(res), len(sweep), len(drop)))
     return res, sweep

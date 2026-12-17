@@ -240,9 +240,23 @@ PARTS = dict(
             ffc_hdmi1=(0.36, 19.85, -3.56, 7.29, 35.35, -1.25),    # bottom, +X edge, 20P 0.5 mm FPC = H2 (STEP z)
             ffc_usb6=(-0.55, 2.63, -3.5, 7.37, 15.13, -1.25),      # bottom, +X edge (under HDMI0), 6P 1.0 mm; z? 2.25
             m2_conn=(-19.11, 18.50, -7.95, -9.82, 40.45, -1.25),   # bottom, M.2 socket 91302-..-067: 6.7 tall (part no.)
-            cr1220=(-51.70, 0.14, -5.45, -36.74, 15.04, -1.25),    # bottom, RTC coin cell holder; z? 4.2
+            # the DWG's CR1220 RTC holder (bottom) is NOT fitted on the real board (scan 2026-12-17): left out
         ),
         ffc_exit=dict(hdmi1=(7.29, 27.6), usb6=(7.37, 8.9)),       # FFC entry (board x, y) at the +X edge, bottom side
+    ),
+    # Waveshare USB HDMI Adapter, measured from 600 dpi scans 2026-12-17 (boards/make_scanned_parts.py writes the STEP).
+    # Frame like the carrier's: components +Z, PCB top z = 0, PORT edge of the PCB at x = 0 (ports stick out toward +X),
+    # y = 0 at the USB end.  Its y lines up with the carrier's y, so both FFCs run straight when the boards sit end to end.
+    # NO mounting holes.  x/y about +/-0.15; heights from the port-side scan +/-0.3 (check with calipers); FFC heights EST.
+    hdmi_ad=dict(
+        file='cm4_usb_hdmi_adapter.step',
+        w=55.8, d=22.95, pcb_t=1.6,
+        # name: (y centre, shell width, shell bottom z, shell top z, sticks out past the PCB edge, shell depth)
+        ports=dict(usb_a_1=(8.9, 12.9, 0.75, 6.4, 0.55, 9.7), usb_a_2=(27.1, 12.9, 0.75, 6.4, 0.55, 9.7),
+                   hdmi=(45.8, 14.8, 0.65, 6.2, 1.65, 11.1)),
+        # name: (y centre, body width, x of the back of the body, x of the mouth incl. latch, height)
+        ffc=dict(ffc20=(27.7, 15.2, -18.0, -23.75, 2.3), ffc6=(9.0, 13.0, -17.3, -22.7, 2.3)),
+        pin_h=0.4,      # solder bumps under the PCB, all within 12 mm of the port edge; EST (they were nearly touching the glass)
     ),
 )
 

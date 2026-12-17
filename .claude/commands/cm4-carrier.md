@@ -4,6 +4,8 @@ description: Swap the Pi 4 for the Waveshare CM4-IO-BASE-A carrier, hung under t
 
 # Task: CM4 carrier in place of the Pi 4 (branch `cm4-carrier`)
 
+**DONE 2026-12-07 and merged.** Kept as a record; the current tasks are in `HANDOFF.md`.
+
 Read `CLAUDE.md`, the README, `docs/design-history.md` and `cad/boards/cm4_io_base_a.md` first. Work on the `cm4-carrier` branch. Ask the user before deciding anything listed under **Ask first**.
 
 ## 0. Keep the current design intact

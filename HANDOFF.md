@@ -1,0 +1,47 @@
+# Handoff for the local FreeCAD session (2026-12-17)
+
+Everything below is on **`main`** (`mcmaster-hardware` was merged on 2026-12-17). Start a new branch from `main` for the next changes.
+
+```
+git checkout main && git pull
+# in FreeCAD: run cad/claude_bridge.FCMacro once, so the builds show up live
+claude          # then: "read HANDOFF.md"
+```
+
+Read `CLAUDE.md`, the README's "Hardware still open in the CAD" and the top two sections of `docs/design-history.md` first. Delete this file when its tasks are done.
+
+## Where things stand
+- The CAD uses the ordered McMaster hardware, except the insert pockets (task 4).
+- The real USB HDMI Adapter is in the model, measured from the user's scans: `cad/boards/cm4_usb_hdmi_adapter.step`, dimensions in `PARTS['hdmi_ad']`, overlay in `docs/images/cm4_adapter_model_vs_scan.jpg`.
+- The CM4 carrier scan matches Waveshare's STEP within 0.2 mm, so that file is unchanged. One correction: the RTC coin cell holder from the DWG isn't fitted, so it's out of the model.
+- The adapter has **no mounting holes**; a printed holder carries it (task 1).
+- Last build: 2026-12-17, with the adapter holder and the cable loops. No clashes, the deck drops in freely, and the lid sweep shows only the hinge stop from 120°. `deck_plate.dxf` has 17 full circles for 17 deck screws.
+- A headless build with the clash check takes about 25 minutes in the cloud (the build alone is 2.5). Use `W.run(check=False)` while iterating, and the full check at the end.
+
+## Task 1: printed holder for the USB HDMI Adapter (first version modelled)
+Built to the concept suggested in this handoff; see round 4d in `docs/design-history.md`. Still to do:
+- The user's OK on the concept.
+- Test print: `cad/out/hdmi_adapter_holder.stl` and `cad/out/flange_testfit.stl`, with the real board and cables, before the steel is cut.
+- Check on the real board that the ledges and lips don't touch solder or parts, above all the USB shield tabs.
+
+## Task 2: ribbon cables (loop modelled)
+- Ask whether the user has bench-tested HDMI and USB through the cables with the boards jacks up, end to end.
+- Measure how far the cables go into the connectors (`ffc_insert`, 4 mm assumed).
+
+## Task 3: front-corner and side-wall deck screws: DONE (2026-12-17)
+
+## Task 4: insert pockets (WAITING for the user's insert tests)
+Some inserts felt tight in the test block, and the user is testing a few more. **Remind them:** the pocket sizes in the CAD are still the old straight ones, and the final case shouldn't be printed until their results are in. Then set `insert_m25` / `insert_m2` and add the taper if the tapered pockets won. Catalogue: M2.5 Ø3.86 × ≥ 4.4, M2 Ø3.0 × ≥ 3.9, 8° taper. A trial build with those sizes had no problems.
+
+## Task 5: build, check, commit
+Full `run()` with the clash check and lid sweep; the sweep should only show the hinge stop from 120°. Update the README and `docs/design-history.md`. Commit in steps, and ask before pushing.
+
+## Not now
+- **Closing magnets:** an idea only, with numbers in the README. Don't model it unless the user asks. Keep u 20 / 262, v -170 free.
+- **Modos switch board:** dropped. Don't add it back.
+- Still on hold: lid-to-base cabling, the panel's ribbon fold, power switch, light pipe (needs the battery board's LED positions).
+
+## To measure on the real boards (calipers)
+- Adapter: USB and HDMI shell height above the PCB (6.4 and 6.2 from the scan, ±0.3), PCB thickness (1.6), ribbon connector height.
+- Carrier: the 40-pin header (9.0), the fan header (8.5 assumed) and the USB-C jack (3.3 assumed). The header sets the 10 mm standoffs, so check it before machining the heatsink block.
+- The lid's Modos cut-outs are still drawn for the 3-button board; the user's has 4.

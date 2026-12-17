@@ -1,5 +1,33 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4d: adapter holder, cable slack, deck screws (branch `mcmaster-hardware`, 2026-12-17)
+
+- **Holder for the USB HDMI Adapter** (`adapter_holder`, first version, for the user to approve; `docs/images/hdmi_adapter_holder.png`). A printed cradle under the deck with two M2.5 inserts, screwed down through the deck like everything else. The board slides in from the port side. Ledges carry it at both short ends and under the inner edge, short lips keep it from lifting, and stops behind the inner edge take the push of a plug. The flange takes the pull. It's open behind the ribbon connectors, so the latches stay reachable. Prints without supports, standing on the back of the stops.
+- **Your rear screw ledge on the right wall is cut away along the flange opening.** It sat between the adapter and the deck, so the deck could not have been lowered in with the adapter on it. The closed-case clash check can't see that, so `check_case.py` now also lowers the deck, with everything hung from it, into the base.
+- **Ribbon cables:** `ffc_gap` 6 -> 11. The slack of the 60 mm kit cables is an S under the carrier's edge, bends R3 or larger, kept free as `KEEPOUT_ffc_hdmi` / `KEEPOUT_ffc_usb` (`docs/images/cm4_row_ffc_loop.png`). The length in each connector (4 mm) is still an estimate. The back row can still lose 6 mm of width.
+- **Front-corner deck screws** moved from 8.3 to 12.5 mm from the case's sides (`front_screw_in`). The holes are whole, with at least 1.7 mm of steel around the countersinks, and the ledge under them is solid. At 20 mm the support overhangs the ledge.
+- **Side-wall deck screws** (seven) moved in 1.5 mm, from 8.3 to 9.8 mm from the case's sides (`side_screw_in`), agreed with the user. That leaves about 1.75 mm of steel outside a full Ø5.5 countersink instead of about 0.5. The tab over the battery is 1.6 mm wider to keep a wall around its insert.
+
+# Round 4c: the real CM4 boards (branch `mcmaster-hardware`, 2026-12-17)
+
+Measured from 600 dpi scans of the user's boards (`docs/scans/cm4_boards_*.jpg`; overlay `docs/images/cm4_adapter_model_vs_scan.jpg`).
+
+- **Carrier:** its 8 mounting holes fit Waveshare's STEP within 0.2 mm, and the ribbon connectors, M.2 socket and microSD are where the model has them. The DWG's CR1220 holder isn't fitted, so it's out of the model.
+- **USB HDMI Adapter:** 55.8 × 22.95 mm (the placeholder was 60 × 25), with **no mounting holes**. The model is `cad/boards/cm4_usb_hdmi_adapter.step`. Its two standoffs and deck holes are gone; it needs a printed holder (`HANDOFF.md`).
+- **The adapter now sits in line with the carrier.** Both ribbon connectors then line up within 0.1 mm, 7.6 (HDMI) and 8.6 mm (USB) apart.
+- The flange's cutouts follow the measured ports and start at the shells, not at the PCB, so more steel is left under them.
+- `ad_drop` (deck underside to the adapter's PCB) replaces `ad_standoff` and stays at 15 mm.
+
+# Round 4b: McMaster hardware (branch `mcmaster-hardware`, 2026-12-16)
+
+- The CAD now uses the ordered hardware: deck and bezel 1.5 mm steel, M2.5 × 5 flat heads, M2.5 bezel inserts and holes, 6 mm (front) and 12 mm (back) keyboard standoffs, 4.5 mm hex.
+- **Floor screws:** each flat head sits in a 90° cone with a bore below it, instead of the Ø5.2 counterbore. The head never stands proud of the case bottom. The front floor is about 2.6 mm under the standoffs, not 3.5 as the README assumed, so the keyboard plate's top holes must stay plain or the screws meet.
+- **Bezel inserts:** the relief holes of the two front ones came within about 0.1 mm of the lid's outside before this change, and would have broken through with the M2.5 pockets. Relief holes in the lid now always leave 1.5 mm (`lid_skin_min`).
+- **Adapter standoffs fixed at 15 mm** (`ad_standoff`). With 1.5 mm steel the script would have picked 12 mm, which puts the placeholder adapter into the right wall (72.7 mm³ clash).
+- The daughterboard's bosses are gone; its placeholder sits on 1 mm of tape.
+- **Switch board dropped** (2026-12-17). Its model and scans stay in the repo as a record.
+- **Open:** insert pocket sizes (waiting for the test block), front-corner deck screws to move inward, closing magnets (idea; see the README).
+
 # Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
 
 The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is kept as `cad/inktop_pi4_round3.FCStd`, and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.

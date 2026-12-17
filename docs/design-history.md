@@ -7,7 +7,8 @@
 - **Bezel inserts:** the relief holes of the two front ones came within about 0.1 mm of the lid's outside before this change, and would have broken through with the M2.5 pockets. Relief holes in the lid now always leave 1.5 mm (`lid_skin_min`).
 - **Adapter standoffs fixed at 15 mm** (`ad_standoff`). With 1.5 mm steel the script would have picked 12 mm, which puts the placeholder adapter into the right wall (72.7 mm³ clash).
 - The daughterboard's bosses are gone; its placeholder sits on 1 mm of tape.
-- **Open:** insert pocket sizes (waiting for the test block) and a position for the switch board.
+- **Switch board dropped** (2026-12-17). Its model and scans stay in the repo as a record.
+- **Open:** insert pocket sizes (waiting for the test block), front-corner deck screws to move inward, closing magnets (idea; see the README).
 
 # Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
 

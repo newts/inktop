@@ -33,7 +33,7 @@ freecadcmd -c "import sys; sys.path.insert(0,'.'); import build_case as W; W.run
 Or in the FreeCAD GUI with the bridge macro running. Board STEPs are cached as BREP in `cad/.brep_cache/`; delete it to force a re-read.
 
 ## Hardware BOM
-**Ordered from McMaster on 2026-12-07.** This is the hardware for the round 4 design (CM4 carrier, steel deck and bezel). The CAD matches it except for the insert pockets and the switch board: see "Hardware still open in the CAD" below. Boards, cells, the panel, and the printed and lasered parts aren't listed.
+**Ordered from McMaster on 2026-12-07.** This is the hardware for the round 4 design (CM4 carrier, steel deck and bezel). The CAD matches it except for the insert pockets: see "Hardware still open in the CAD" below. Boards, cells, the panel, and the printed and lasered parts aren't listed.
 
 The rules: as few types as possible, Torx drive, 90° countersunk flat heads everywhere (they look industrial, and they sit flush on the deck and bezel), and one length per thread size.
 
@@ -41,9 +41,9 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 | McMaster | part | qty ordered | used | where |
 |---|---|---|---|---|
 | 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 20 | deck supports 11, bezel 5, battery board 4 |
-| 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 11 | Detour 4, Modos 3, switch board 4 |
+| 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 40 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board), USB HDMI Adapter 4 (2 and 2, placeholder) |
-| 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 11 | Detour 4, Modos 3, switch board 4 |
+| 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 4 | CM4 carrier, hung under the deck |
 | 95947A007 | M2.5 F-F hex standoff, 4.5 mm hex, 12 mm, aluminium | 3 | 2 | keyboard plate, back pair |
@@ -63,19 +63,25 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 - **Keyboard back standoffs (12 mm):** on a 1 mm boss. The floor screw's head is sunk about 3.5 mm into the floor, so 2.5 mm of it reaches the standoff.
 - **CM4 carrier (10 mm standoffs):** the carrier hangs upside down, with the CM4 facing the deck. The 40-pin header stays (9.0 mm tall; it may get used for low-battery GPIO), and it sets the gap. Screws: 3.5 mm in from the deck and about 3.75 mm in through the 1.25 mm carrier, so 7.25 mm of 10 mm.
   - **Heatsink block:** 10 − 4.2 (CM4 on its 3 mm connector stack) − ~1.2 (gap pad, squeezed from 1.5) ≈ **4.6 mm** of copper or aluminium. Machine it to the number the build reports.
-- **M2 boards:** M2 × 6 through 1.6 (Detour, switch board) or 0.88 (Modos) runs past the 2.9 mm insert into the relief hole. That's fine as long as every M2 insert has a relief.
+- **M2 boards:** M2 × 6 through 1.6 (Detour) or 0.88 (Modos) runs past the 2.9 mm insert into the relief hole. That's fine as long as every M2 insert has a relief.
 
 ### Hardware still open in the CAD
 - [ ] **Insert pockets: waiting for the insert test block.** The CAD still has the old straight pockets (M2.5 Ø3.6 × 4.5, M2 Ø3.2 × 3.5). Try the inserts in the test block, then set `insert_m25` / `insert_m2`. McMaster's catalogue sizes are M2.5 Ø3.86 and M2 Ø3.0, 8° taper, at least 4.4 and 3.9 deep; a trial build showed there is room for those. **Don't print the final case before this is done.** The taper isn't in the script yet.
-- [ ] **Switch board:** 4 M2 insert bosses (46.7 × 16.6 pattern) and the Ø5.3–5.4 button holes. It has no position in the lid yet, so there is nowhere to put them.
-- [ ] **Front-corner deck screws:** these two holes run off the deck's edge at the chamfered corners, so they're open notches, not full holes (the fit-test DXF has the same). Move them inward, along with their supports, before cutting steel.
+- [ ] **Front-corner deck screws:** these two holes run off the deck's edge at the chamfered corners, so they're open notches, not full holes (the fit-test DXF has the same). Move them inward, along with their supports, before cutting steel. **Agreed 2026-12-17, not done yet.**
+- [ ] **Closing magnets (idea, not decided, nothing modelled):** the original case had magnets to hold it shut. Candidate: one Ø8 × 3 magnet per side in a lid boss, showing through a hole in the bezel and pulling on the deck's steel.
+  - Spot: about 20 mm in from each side and 35–40 mm back from the front edge (u 20 / 262, v −170 in the tilted frame). Deck and bezel are solid there, and the lid is about 11 mm deep behind the bezel.
+  - The magnet has to come through the bezel. Behind it, the bezel's steel would short out most of the field.
+  - The gap from the bezel's face to the deck is 1.5 mm. Estimated pull per N42 magnet across it: Ø8 × 3 about 350 g, Ø10 × 3 about 550 g (upper limits; test before committing). Letting it stand 0.5 mm proud gives Ø8 × 3 about 540 g at 1 mm.
+  - The deck must be magnetic: mild steel or 430 stainless, **not 304**.
+
+The separate Modos switch board was dropped on 2026-12-17.
 
 Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs with countersunk floor screws, 4.5 mm hex, daughterboard bosses removed, countersinks modelled in the deck and bezel (3D only: the DXFs keep the Ø2.7 holes), and the bezel inserts' relief holes shortened so they don't break through the lid.
 
 ### Steel deck and bezel notes
 - **Thickness: 1.5 mm (16 ga).** The deck's top stays flush with the wall tops whatever the thickness; a thinner sheet only raises its underside. Don't go below 1.5 mm: a fully flush M2.5 countersink is about 1.4 mm deep (Ø5.5 at the surface), which already leaves almost no land.
 - **Insulation (it's conductive):** Kapton on the deck's underside over the battery board and the CM4 carrier. On the bezel's back, a strip along the panel's FPC edge, over the two driver chips on the glass ledge and the FPC fold.
-- **Finish:** raw mild steel rusts, especially outdoors. Clear-coat or oil it to keep the raw look, or cut it from stainless (304) instead.
+- **Finish:** raw mild steel rusts, especially outdoors. Clear-coat or oil it to keep the raw look, or cut it from stainless instead (430 if the closing magnets go ahead, since 304 isn't magnetic).
 - Weight: about 0.4 kg for the deck and 0.2 kg for the bezel (rough, from the outlines).
 
 ### FR4 alternative (not the plan)

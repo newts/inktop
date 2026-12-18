@@ -20,7 +20,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `tools/step_bbox.py` | part bounding boxes from a STEP, no FreeCAD needed |
 | `HANDOFF.md` | current task list for the next CAD session |
 | `CLAUDE.md`, `.claude/commands/` | notes for Claude; `/cm4-carrier` is the round 4 task |
-| `cad/out/` | build output: STEP/STL/DXF, report, clash list (not in git) |
+| `cad/out/` | build output: STEP/STL/DXF, report, clash list (in git, from the last checked build) |
 | `keyboard/` | KLE layout, plate DXF/SVG, key switch model |
 | `releases/2026-11-28-fittest/` | the files printed and laser-cut for the round 3 fit test (fit confirmed); read its README for print settings |
 | `docs/design-history.md` | design notes and decisions, rounds 1–4 |

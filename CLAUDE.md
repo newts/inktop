@@ -8,7 +8,7 @@ An e-ink laptop. The README has the file layout; `docs/design-history.md` has th
   `freecadcmd -c "import sys; sys.path.insert(0,'.'); import build_case as W; W.run()"`
 - Live in the GUI: the user runs `cad/claude_bridge.FCMacro` once per FreeCAD session. After that, any script dropped into `cad/bridge/in/` runs in their open FreeCAD, so they watch each build. Use the bridge when they have FreeCAD open.
 - Board STEPs are cached as BREP in `cad/.brep_cache/`; delete an entry to force a re-read.
-- `cad/out/` is build output (not in git). `cad/inktop.FCStd` is rewritten by each build.
+- `cad/out/` is build output, kept in git: commit it with the CAD change that made it, once the full check passes. Delete files for parts that no longer exist. GitHub refuses files over 100 MB (`inktop_assembly.step` is about 92 MB). `cad/inktop.FCStd` is rewritten by each build.
 - `tools/step_bbox.py` reads part bounding boxes from a STEP without FreeCAD.
 
 ## Conventions

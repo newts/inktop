@@ -1,5 +1,4 @@
-# build outputs (regenerate with build_case.run())
-cad/out/
+# build caches (regenerate with build_case.run())
 cad/.brep_cache/
 cad/bridge/
 __pycache__/

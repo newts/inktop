@@ -30,6 +30,17 @@ Built to the concept suggested in this handoff; see round 4d in `docs/design-his
 
 ## Task 3: front-corner and side-wall deck screws: DONE (2026-12-17)
 
+## Task 6: new place for the Modos board (decided by the user, 2026-12-17)
+The lid's openings for the board (button strip, LED window, USB-C slot in the right wall) are closed: `modos_cutouts=False`. The board and its three M2 bosses are still at the old spot, only as a placeholder. **Don't print the lid until the board has its new place.**
+
+Choose the place from the inside, not from the case's outside:
+- **The internal adapter board and the panel:** the mega adapter's position follows from the panel's ribbon and its fold at the hinge edge (neither is modelled yet, so do that first). The Modos board's 50-pin and 16-pin ribbon connectors are on its left edge and should face the mega adapter, with short, flat runs.
+- **The USB and HDMI cables from the base, through the hinge:** the user expects to have flat cables for both. Find the route through the hinge, then put the board where its USB and HDMI connectors are easy to reach from there. Leave slack for the full lid opening (about 111°) and keep the bends gentle. Add the route as a keep-out to the clash check and the lid sweep.
+- To get from the user: the two cables (length, width, thickness, plug sizes, which way they bend), and the position of the HDMI connector on the real board. `PARTS['mb']` only lists the USB-C.
+- The board model is the 3-button R1.3; the user's is newer, with 4 buttons. Scan or measure it, holes included, before placing it.
+- Decide how the buttons and LEDs are reached, if at all, once the place is known.
+- Afterwards, move the bosses, and look again at the bezel screws: there's no middle one on the right because the board was in the way.
+
 ## Task 4: insert pockets (WAITING for the user's insert tests)
 Some inserts felt tight in the test block, and the user is testing a few more. **Remind them:** the pocket sizes in the CAD are still the old straight ones, and the final case shouldn't be printed until their results are in. Then set `insert_m25` / `insert_m2` and add the taper if the tapered pockets won. Catalogue: M2.5 Ø3.86 × ≥ 4.4, M2 Ø3.0 × ≥ 3.9, 8° taper. A trial build with those sizes had no problems.
 
@@ -39,9 +50,9 @@ Full `run()` with the clash check and lid sweep; the sweep should only show the 
 ## Not now
 - **Closing magnets:** an idea only, with numbers in the README. Don't model it unless the user asks. Keep u 20 / 262, v -170 free.
 - **Modos switch board:** dropped. Don't add it back.
-- Still on hold: lid-to-base cabling, the panel's ribbon fold, power switch, light pipe (needs the battery board's LED positions).
+- Still on hold: power switch, light pipe (needs the battery board's LED positions).
 
 ## To measure on the real boards (calipers)
 - Adapter: USB and HDMI shell height above the PCB (6.4 and 6.2 from the scan, ±0.3), PCB thickness (1.6), ribbon connector height.
 - Carrier: the 40-pin header (9.0), the fan header (8.5 assumed) and the USB-C jack (3.3 assumed). The header sets the 10 mm standoffs, so check it before machining the heatsink block.
-- The lid's Modos cut-outs are still drawn for the 3-button board; the user's has 4.
+- Modos board: holes, ribbon, USB and HDMI connectors, buttons (task 6).

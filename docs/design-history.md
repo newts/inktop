@@ -1,5 +1,9 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4e: Modos openings closed (branch `modos-relocate`, 2026-12-17)
+
+- The lid's button strip, LED window and USB-C slot are gone (`modos_cutouts=False`). The Modos board gets a new place, chosen from the mega adapter and panel ribbon and from flat USB and HDMI cables through the hinge (`HANDOFF.md`, task 6). Until then the board and its bosses stay at the old spot as a placeholder.
+
 # Round 4d: adapter holder, cable slack, deck screws (branch `mcmaster-hardware`, 2026-12-17)
 
 - **Holder for the USB HDMI Adapter** (`adapter_holder`, first version, for the user to approve; `docs/images/hdmi_adapter_holder.png`). A printed cradle under the deck with two M2.5 inserts, screwed down through the deck like everything else. The board slides in from the port side. Ledges carry it at both short ends and under the inner edge, short lips keep it from lifting, and stops behind the inner edge take the push of a plug. The flange takes the pull. It's open behind the ribbon connectors, so the latches stay reachable. Prints without supports, standing on the back of the stops.

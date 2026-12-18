@@ -41,9 +41,9 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 ### What was ordered
 | McMaster | part | qty ordered | used | where |
 |---|---|---|---|---|
-| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 22 | deck supports 11, bezel 5, battery board 4, USB HDMI Adapter holder 2 |
+| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 20 | deck supports 11, bezel 5, battery board 4 |
 | 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 7 | Detour 4, Modos 3 |
-| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 38 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board), USB HDMI Adapter holder 2 |
+| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 36 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board) |
 | 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 4 | CM4 carrier, hung under the deck |
@@ -66,7 +66,7 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 
 ### Hardware still open in the CAD
 - [ ] **Insert pockets: waiting for the insert test block.** The CAD still has the old straight pockets (M2.5 Ø3.6 × 4.5, M2 Ø3.2 × 3.5). Try the inserts in the test block, then set `insert_m25` / `insert_m2`. McMaster's catalogue sizes are M2.5 Ø3.86 and M2 Ø3.0, 8° taper, at least 4.4 and 3.9 deep; a trial build showed there is room for those. **Don't print the final case before this is done.** The taper isn't in the script yet.
-- [ ] **USB HDMI Adapter holder: first version modelled, not agreed or test-printed yet** (`cad/out/hdmi_adapter_holder.stl`, `docs/images/hdmi_adapter_holder.png`). Print it with `flange_testfit.stl` and try the real board and cables. **Don't cut the deck before that**: the holder sets two of its screw holes.
+- [ ] **USB HDMI Adapter platform: modelled, not test-printed yet.** The board clips into a platform printed with the case bottom, and the deck's flange slides down over its ports (`docs/images/adapter_platform.png`). Print `cad/out/adapter_platform_testfit.stl` and `flange_testfit.stl` and try the real board and cables. **Don't cut the deck before that**: the flange's notches depend on it.
 - [ ] **New place for the Modos board:** its openings in the lid are closed (`modos_cutouts=False`). The new place depends on the mega adapter, the panel's ribbon, and flat USB and HDMI cables coming up through the hinge. See `HANDOFF.md`, task 6. **Don't print the lid before this is done.**
 - [ ] **Closing magnets (idea, not decided, nothing modelled):** the original case had magnets to hold it shut. Candidate: one Ø8 × 3 magnet per side in a lid boss, showing through a hole in the bezel and pulling on the deck's steel.
   - Spot: about 20 mm in from each side and 35–40 mm back from the front edge (u 20 / 262, v −170 in the tilted frame). Deck and bezel are solid there, and the lid is about 11 mm deep behind the bezel.
@@ -76,7 +76,7 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 
 The separate Modos switch board was dropped on 2026-12-17.
 
-Done on 2026-12-17: front-corner deck screws moved in to 12.5 mm from the case's sides (full holes now) and the side-wall ones to 9.8 mm (more steel around the countersinks), so the round 3 fit-test deck no longer matches, holder for the USB HDMI Adapter, room for the ribbon cables' slack.
+Done on 2026-12-17: front-corner deck screws moved in to 12.5 mm from the case's sides (full holes now) and the side-wall ones to 9.8 mm (more steel around the countersinks), so the round 3 fit-test deck no longer matches, room for the ribbon cables' slack. 2026-12-18: the USB HDMI Adapter clips into a platform on the case floor (no screws).
 
 Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs with countersunk floor screws, 4.5 mm hex, daughterboard bosses removed, countersinks modelled in the deck and bezel (3D only: the DXFs keep the Ø2.7 holes), and the bezel inserts' relief holes shortened so they don't break through the lid.
 
@@ -102,7 +102,7 @@ The same countersunk screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 
 ## Assembly notes
 
 ### Countersinking the steel deck and bezel
-Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 17 in the deck (11 supports, 4 CM4, 2 adapter holder) and 5 in the bezel. Leave the keyboard plate's holes plain.
+Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 15 in the deck (11 supports, 4 CM4) and 5 in the bezel. Leave the keyboard plate's holes plain.
 1. Laser-cut a test coupon from the same sheet with a few Ø2.7 holes.
 2. Put the zero-flute countersink in the drill press. Run it slow (a few hundred rpm) with cutting oil. Clamp the work down; don't hold it by hand. The laser holes guide the cutter.
 3. On the coupon, set the depth stop until an M2.5 × 5 flat head sits where you want it. The head is Ø4.7 with a thin straight rim, so fully flush takes about Ø5.5 and 1.4 mm deep, nearly through the sheet. Stopping at Ø4.7 (1.0 mm deep) keeps a stronger edge and leaves the head up to 0.4 mm proud.
@@ -115,4 +115,4 @@ Don't dimple instead. Dimple dies are for thin sheet (about 1 mm or less), most 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).
 - Round 4 (branch `cm4-carrier`): CM4 carrier hung under the deck, USB HDMI Adapter on a one-bend right-side deck flange. Open points are in `docs/design-history.md`.
-- Next: test-print the adapter holder, insert pockets, measure the heatsink, lid-to-base cabling and the panel FPC fold, power switch, light pipe for the battery LEDs.
+- Next: test-print the adapter platform, insert pockets, measure the heatsink, lid-to-base cabling and the panel FPC fold, power switch, light pipe for the battery LEDs.

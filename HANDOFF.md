@@ -14,15 +14,15 @@ Read `CLAUDE.md`, the README's "Hardware still open in the CAD" and the top two 
 - The CAD uses the ordered McMaster hardware, except the insert pockets (task 4).
 - The real USB HDMI Adapter is in the model, measured from the user's scans: `cad/boards/cm4_usb_hdmi_adapter.step`, dimensions in `PARTS['hdmi_ad']`, overlay in `docs/images/cm4_adapter_model_vs_scan.jpg`.
 - The CM4 carrier scan matches Waveshare's STEP within 0.2 mm, so that file is unchanged. One correction: the RTC coin cell holder from the DWG isn't fitted, so it's out of the model.
-- The adapter has **no mounting holes**; a printed holder carries it (task 1).
-- Last build: 2026-12-17, with the adapter holder and the cable loops. No clashes, the deck drops in freely, and the lid sweep shows only the hinge stop from 120°. `deck_plate.dxf` has 17 full circles for 17 deck screws.
+- The adapter has **no mounting holes**; it clips into a platform on the case floor (task 1).
+- Last build: 2026-12-18, with the adapter clipped into its platform on the case floor. No clashes, the deck drops in freely over the adapter, and the lid sweep shows only the hinge stop from 120°. `deck_plate.dxf` has 15 full circles for 15 deck screws.
 - A headless build with the clash check takes about 25 minutes in the cloud (the build alone is 2.5). Use `W.run(check=False)` while iterating, and the full check at the end.
 
-## Task 1: printed holder for the USB HDMI Adapter (first version modelled)
-Built to the concept suggested in this handoff; see round 4d in `docs/design-history.md`. Still to do:
-- The user's OK on the concept.
-- Test print: `cad/out/hdmi_adapter_holder.stl` and `cad/out/flange_testfit.stl`, with the real board and cables, before the steel is cut.
-- Check on the real board that the ledges and lips don't touch solder or parts, above all the USB shield tabs.
+## Task 1: USB HDMI Adapter platform (modelled 2026-12-18, the user's idea)
+The deck-hung holder is gone. The board clips into a platform printed with the case bottom, and the deck's flange, with port notches open at the bottom, slides down over the ports. See round 4f in `docs/design-history.md`. Still to do:
+- Test print: `cad/out/adapter_platform_testfit.stl` and `cad/out/flange_testfit.stl`, with the real board and cables, before the steel is cut. Tune `plat_hook_lip` / `plat_hook_t` / `plat_fit` to the snap you want.
+- Check on the real board that the hook lips and rails don't touch solder or parts.
+- Plug the ribbon cables into the carrier first, then hold the deck above the base and plug them into the adapter, then lower the deck. Check that 60 mm is enough slack for that.
 
 ## Task 2: ribbon cables (loop modelled)
 - Ask whether the user has bench-tested HDMI and USB through the cables with the boards jacks up, end to end.

@@ -1,5 +1,16 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4f: the adapter clips into the case bottom (branch `adapter-platform`, 2026-12-18)
+
+The user's idea, replacing the deck-hung holder from round 4d (`docs/images/adapter_platform.png`).
+- **Platform** (`adapter_platform`), printed as part of the case bottom. The PCB rests on its top, inward of the solder bumps by the ports, and on two rails under its short ends. It's hollow, with 1.6 mm walls.
+- **Two hook arms** stand free from the floor, about 15–20 mm tall and 1.4 mm thick. Each has a 0.8 mm lip over a short end of the PCB, where the scan shows no parts. The board snaps in from above.
+- **Stops** behind the inner edge take the push of a plug. They sit beside the ribbon cables, not in their way.
+- **Flange:** the port cutouts are open at the bottom, so the flange slides down over the ports as the deck goes in. It still takes the pull of a plug. In the flat pattern they are notches.
+- **Deck:** the holder's two deck screws and inserts are gone, which leaves 15 deck screws.
+- The cut-back ledge on the right wall stays: the board has to go in from above.
+- Drop-in check: only the deck and the carrier drop in now. The adapter counts as part of the base, so the flange is checked against it.
+
 # Round 4e: Modos openings closed (branch `modos-relocate`, 2026-12-17)
 
 - The lid's button strip, LED window and USB-C slot are gone (`modos_cutouts=False`). The Modos board gets a new place, chosen from the mega adapter and panel ribbon and from flat USB and HDMI cables through the hinge (`HANDOFF.md`, task 6). Until then the board and its bosses stay at the old spot as a placeholder.

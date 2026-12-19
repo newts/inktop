@@ -1,4 +1,6 @@
 # build caches (regenerate with build_case.run())
+# whole-laptop STEP: about 90 MB, rewritten by every build
+cad/out/inktop_assembly.step
 cad/.brep_cache/
 cad/bridge/
 __pycache__/

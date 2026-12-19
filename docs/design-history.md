@@ -1,5 +1,16 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4g: the carrier stands on the case floor (branch `carrier-floor-mount`, 2026-12-18)
+
+The user's idea, to make assembly easier. It replaces the hanging mount from round 4.
+- **Four posts** printed with the case bottom, under the same four holes. The carrier, its ribbon cables and the gap to the deck don't move: 10 mm from the board to the deck, 4.6 mm heatsink, 1.5 mm pad. The deck still takes the CM4's heat.
+- **Posts:** Ø6.5 at the top, to clear the legs of the 40-pin header, and Ø9 from 8 mm below the board. M2.5 inserts. 21 mm tall in front, 26 mm at the back.
+- **Deck:** the four carrier holes are gone, which leaves 11 deck screws. Nothing hangs from it, so it comes off without unplugging anything.
+- **Assembly order:** plug the ribbon cables into the carrier and the adapter, clip in the adapter, screw down the carrier, then put the pad and the deck on.
+- **Watch the heatsink gap.** The hex standoffs set it exactly; now it's the difference between two printed heights. Measure it on the printed case before machining the block.
+- **Middle deck post** (right of the battery board) moved 2 mm forward (`batt_post_fwd`). It stood 1.2 mm inside the space kept for the battery's 5 V plug, and the old check had missed it.
+- **Checks:** the drop-in test now lowers the carrier first, then the deck over it. FreeCAD's booleans turned out to miss some overlaps without an error, so `cad/check_parallel.py` runs every test twice, with the booleans and on meshes (`cad/check_mesh.py`), on several cores.
+
 # Round 4f: the adapter clips into the case bottom (branch `adapter-platform`, 2026-12-18)
 
 The user's idea, replacing the deck-hung holder from round 4d (`docs/images/adapter_platform.png`).

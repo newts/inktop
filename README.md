@@ -3,7 +3,7 @@
 An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounted keyboard, a 4×18650 battery board and a Pi in a printed wedge case. The case shell is my own design (base + lid with hinge). The CAD scripts add the mounts, cut-outs, deck and bezel to it.
 
 ## Open in FreeCAD
-- `cad/inktop_cm4.FCStd`: round 4 on the `cm4-carrier` branch, with the CM4 carrier under the deck and the deck's right-side flange. Builds on this branch write this file (`DOC_NAME` in `build_case.py`).
+- `cad/inktop_cm4.FCStd`: round 4 on the `cm4-carrier` branch, with the CM4 carrier on floor posts under the deck and the deck's right-side flange. Builds on this branch write this file (`DOC_NAME` in `build_case.py`).
 - `cad/inktop_pi4_round3.FCStd`: the round 3 assembly (Pi 4), kept as the reference. `cad/inktop.FCStd` is the same round 3 file and is no longer rebuilt on this branch.
 
 ## Layout
@@ -41,12 +41,12 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 ### What was ordered
 | McMaster | part | qty ordered | used | where |
 |---|---|---|---|---|
-| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 20 | deck supports 11, bezel 5, battery board 4 |
+| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 24 | deck supports 11, bezel 5, battery board 4, CM4 carrier 4 |
 | 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 7 | Detour 4, Modos 3 |
-| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 36 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 8 (4 through the deck, 4 through the board) |
+| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 32 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 4 |
 | 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
-| 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 4 | CM4 carrier, hung under the deck |
+| 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 0 | spare: the CM4 carrier now stands on printed posts |
 | 95947A007 | M2.5 F-F hex standoff, 4.5 mm hex, 12 mm, aluminium | 3 | 2 | keyboard plate, back pair |
 | 2739A37 | 90° fluteless (zero-flute) countersink, HSS, for 5/32"–13/32" holes | 1 | | the steel deck and bezel |
 
@@ -60,8 +60,8 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 - **Keyboard front standoffs (6 mm):** the standoff sits 0.2 mm into a pocket in the floor, so **the plate height doesn't change** and normal-profile caps still fit. Measured on the model, the floor under it is about 2.6 mm (2.3 in the hex recesses), so the floor screw reaches 2.7 mm into the standoff and leaves a 0.8 mm land above its cone.
   - **Don't countersink the keyboard plate's top holes.** On the plain Ø2.7 hole the head stands about 1.4 mm proud (it's hidden under the deck) and the screw goes in about 2.1 mm: 4.8 of 6 mm used. Countersunk flush it would go in 3.5 mm and the two screws would meet. If they ever do, use an M2.5 × 4 on top.
 - **Keyboard back standoffs (12 mm):** on a 1 mm boss. The floor screw's head is sunk about 3.5 mm into the floor, so 2.5 mm of it reaches the standoff.
-- **CM4 carrier (10 mm standoffs):** the carrier hangs upside down, with the CM4 facing the deck. The 40-pin header stays (9.0 mm tall; it may get used for low-battery GPIO), and it sets the gap. Screws: 3.5 mm in from the deck and about 3.75 mm in through the 1.25 mm carrier, so 7.25 mm of 10 mm.
-  - **Heatsink block:** 10 − 4.2 (CM4 on its 3 mm connector stack) − ~1.2 (gap pad, squeezed from 1.5) ≈ **4.6 mm** of copper or aluminium. Machine it to the number the build reports.
+- **CM4 carrier (four printed posts, 21 and 26 mm tall):** the carrier is screwed down from above into M2.5 inserts in the posts, with the CM4 facing up to the deck, and goes in before the deck. The 40-pin header stays (9.0 mm tall; it may get used for low-battery GPIO), and it sets the 10 mm between the board and the deck. The M2.5 × 5 screws go about 3 mm into the inserts: the head sits about 1 mm proud on the board's plain Ø3 holes.
+  - **Heatsink block:** 10 − 4.2 (CM4 on its 3 mm connector stack) − ~1.2 (gap pad, squeezed from 1.5) ≈ **4.6 mm** of copper or aluminium. The gap now depends on two sets of printed supports (the carrier's posts and the deck's), so **measure it on the printed case with the deck on before machining the block**. The pad only takes up 0.3 mm as planned.
 - **M2 boards:** M2 × 6 through 1.6 (Detour) or 0.88 (Modos) runs past the 2.9 mm insert into the relief hole. That's fine as long as every M2 insert has a relief.
 
 ### Hardware still open in the CAD
@@ -114,5 +114,5 @@ Don't dimple instead. Dimple dies are for thin sheet (about 1 mm or less), most 
 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).
-- Round 4 (branch `cm4-carrier`): CM4 carrier hung under the deck, USB HDMI Adapter on a one-bend right-side deck flange. Open points are in `docs/design-history.md`.
+- Round 4 (branch `cm4-carrier`): CM4 carrier on posts from the floor, with its heatsink touching the deck through a gap pad; USB HDMI Adapter clipped in beside it, behind a one-bend right-side deck flange. Open points are in `docs/design-history.md`.
 - Next: test-print the adapter platform, insert pockets, measure the heatsink, lid-to-base cabling and the panel FPC fold, power switch, light pipe for the battery LEDs.

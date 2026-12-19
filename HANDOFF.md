@@ -15,14 +15,14 @@ Read `CLAUDE.md`, the README's "Hardware still open in the CAD" and the top two 
 - The real USB HDMI Adapter is in the model, measured from the user's scans: `cad/boards/cm4_usb_hdmi_adapter.step`, dimensions in `PARTS['hdmi_ad']`, overlay in `docs/images/cm4_adapter_model_vs_scan.jpg`.
 - The CM4 carrier scan matches Waveshare's STEP within 0.2 mm, so that file is unchanged. One correction: the RTC coin cell holder from the DWG isn't fitted, so it's out of the model.
 - The adapter has **no mounting holes**; it clips into a platform on the case floor (task 1).
-- Last build: 2026-12-18, with the adapter clipped into its platform on the case floor. No clashes, the deck drops in freely over the adapter, and the lid sweep shows only the hinge stop from 120°. `deck_plate.dxf` has 15 full circles for 15 deck screws.
-- A headless build with the clash check takes about 25 minutes in the cloud (the build alone is 2.5). Use `W.run(check=False)` while iterating, and the full check at the end.
+- Last build: 2026-12-18, with the adapter in its platform and the carrier on floor posts. No clashes, the carrier and then the deck drop in freely, and the lid sweep shows only the hinge stop from 120°. `deck_plate.dxf` has 11 full circles for 11 deck screws.
+- A build alone takes about 2.5 minutes: use `W.run(check=False)` while iterating. Run the full check at the end with `python3 cad/check_parallel.py`.
 
 ## Task 1: USB HDMI Adapter platform (modelled 2026-12-18, the user's idea)
 The deck-hung holder is gone. The board clips into a platform printed with the case bottom, and the deck's flange, with port notches open at the bottom, slides down over the ports. See round 4f in `docs/design-history.md`. Still to do:
 - Test print: `cad/out/adapter_platform_testfit.stl` and `cad/out/flange_testfit.stl`, with the real board and cables, before the steel is cut. Tune `plat_hook_lip` / `plat_hook_t` / `plat_fit` to the snap you want.
 - Check on the real board that the hook lips and rails don't touch solder or parts.
-- Plug the ribbon cables into the carrier first, then hold the deck above the base and plug them into the adapter, then lower the deck. Check that 60 mm is enough slack for that.
+- Plug the ribbon cables into the carrier and the adapter, clip in the adapter, then lower the carrier onto its posts and screw it down. Check that 60 mm is enough slack for that.
 
 ## Task 2: ribbon cables (loop modelled)
 - Ask whether the user has bench-tested HDMI and USB through the cables with the boards jacks up, end to end.
@@ -54,5 +54,5 @@ Full `run()` with the clash check and lid sweep; the sweep should only show the 
 
 ## To measure on the real boards (calipers)
 - Adapter: USB and HDMI shell height above the PCB (6.4 and 6.2 from the scan, ±0.3), PCB thickness (1.6), ribbon connector height.
-- Carrier: the 40-pin header (9.0), the fan header (8.5 assumed) and the USB-C jack (3.3 assumed). The header sets the 10 mm standoffs, so check it before machining the heatsink block.
+- Carrier: the 40-pin header (9.0), the fan header (8.5 assumed) and the USB-C jack (3.3 assumed). The header sets the 10 mm between the carrier and the deck, so check it before printing the final case. Then measure the real gap on the print, with the deck on, before machining the heatsink block.
 - Modos board: holes, ribbon, USB and HDMI connectors, buttons (task 6).

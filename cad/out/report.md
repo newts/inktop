@@ -35,9 +35,9 @@ Floor screws: M2.5 x 5 flat head from below. Thread = in the standoff; land = fl
 | 10 | +53.0 | back | 13.0 | 12 mm | +1.0 | 2.5 | 1.0 | yes |
 | 11 | +66.8 | back | 13.0 | 12 mm | +1.0 | 2.5 | 1.0 | spare |
 
-Screws through the deck: 15.  Insert pockets are still the old straight ones: M2.5 3.60 x 4.5, M2 3.20 x 3.5.
+Screws through the deck: 11.  Insert pockets are still the old straight ones: M2.5 3.60 x 4.5, M2 3.20 x 3.5.
 
-## CM4 carrier (Waveshare CM4-IO-BASE-A), hung under the deck
+## CM4 carrier (Waveshare CM4-IO-BASE-A), on posts from the floor
 
 Components up, port edge (+X) toward the right wall, 40-pin header at the back. Placed at u 237.9, v -77.3 (board origin, T frame); PCB from y -75.6 to -20.1.
 
@@ -49,13 +49,13 @@ Components up, port edge (+X) toward the right wall, 40-pin header at the back. 
 | copper heatsink 53 x 40 (to be machined/found) | 4.60 | -7.30 |
 | CM4 module | 1.20 | -8.50 |
 | DF40HC(3.0) stack | 3.00 | -11.50 |
-| PCB top = standoff end | | -11.50 |
+| PCB top | | -11.50 |
 
-- **Carrier standoffs: 4 × M2.5 F-F 10 mm** (stock), on the Pi-pattern holes, screws down through the deck.
+- **Carrier posts: 4, printed with the case bottom**, 21.1 to 26.4 mm tall, M2.5 insert on top, on the Pi-pattern holes. The board is screwed down from above before the deck goes on; nothing hangs from the deck.
 - 40-pin header (9.0) stays on: **1.0 mm** under the deck. HDMI0 6.0, KEY1 5.5, fan header 8.5 (assumed) are lower.
 - Bottom side: deepest part is the M.2 socket (6.7 below the PCB, no SSD); lowest point z 20.6, floor 4.68: **15.9 mm** free below.
 - Daughterboard moved to x 129.0..145.0, leaving 15.0 for a right-angle USB-C plug; 16.3 between the battery and it for the deck post.
-- The Pi's floor bosses are gone; its deck post moved in front of the carrier (11.2 mm between the carrier and the detour).
+- The Pi's deck post moved in front of the carrier (11.2 mm between the carrier and the detour).
 
 ### Right-side deck flange (one 90° bend down) and the USB HDMI Adapter
 

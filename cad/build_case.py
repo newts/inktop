@@ -91,9 +91,9 @@ PARAMS = dict(
     deck_clear=0.3,      # deck edge -> inner walls
     deck_key_margin=0.8, # deck openings around keycaps
     deck_post_od=7.0,
+    batt_post_fwd=2.0,         # the post right of the battery board, this much further forward: clear of its 5 V plug (KEEPOUT_5v)
     kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
     kb_standoffs=(6, 12),      # keyboard plate standoffs: front row, back row (McMaster 95947A001 / A007)
-    standoff_lengths=(5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs (the carrier picks from these)
     standoff_af=4.5, plate_boss_od=6.5, plate_boss_min=1.0,
     standoff_seat_d=5.6,       # floor pocket around a standoff that sits below the floor surface (4.5 AF = 5.2 corners)
     # M2.5 x 5 flat head, 90 deg (92703A157, ISO 14581: head d 4.7, k 1.5 -> cone 5.5 at the head's top face)
@@ -102,7 +102,7 @@ PARAMS = dict(
     kb_screw_sink=0.25,        # head top inside the bottom face (the axis is tilted 6.2 deg)
     keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
     lid_angle=0.0,       # view only
-    host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A hung under the deck
+    host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A on posts from the floor
     # ---- CM4 carrier (host='cm4'); board numbers in parts.PARTS['cm4']
     cm4_remove_jacks=True,     # RJ45 (RJ1) + USB-A stack (USB_HOST-2) desoldered: left out of the model and the clash check
     cm4_m2=None,               # None | '2230' | '2242': M.2 SSD on the bottom side, in the clash check
@@ -112,7 +112,9 @@ PARAMS = dict(
     heatsink_off=(1.0, 0.0),   # its centre offset from the CM4 centre (board x, y): 1 mm clear of the fan header
     pad_t=1.5, pad_compress=0.3,   # gap pad between the heatsink and the deck (compressed by pad_compress)
     header_clear=1.0,          # 40-pin header top -> deck underside (the header stays on)
-    cm4_hole_edge=5.0,         # back carrier holes -> deck back edge (room for the screw head)
+    cm4_hole_edge=5.0,         # back carrier holes -> deck back edge (sets where the carrier sits)
+    cm4_post_od=6.5,           # floor posts under the carrier's 4 holes: 0.4 clear of the 40-pin header's legs at the top
+    cm4_foot_od=9.0, cm4_foot_drop=8.0,   # thicker below that (from cm4_foot_drop under the board down)
     ffc_gap=11.0,              # carrier +X edge -> adapter inner edge (room for the FFC slack, bends at ffc_r)
     ffc_insert=4.0,            # FFC length inside each connector; EST
     ffc_len=60.0, ffc_r=3.0,   # the kit's cables (contacts on opposite sides at the two ends); bend radius of the slack loop
@@ -363,7 +365,7 @@ def compute(meas=None, **over):
     dpu_l = (xl + cx - 105.1) / 2; dpu_r = 2 * cx - dpu_l
     posts = []
     yb_row = yb - 30.0
-    posts.append(((L['batt_right'] + L['db_box'][0]) / 2, T.v_at(yb_row, dt_w0)))
+    posts.append(((L['batt_right'] + L['db_box'][0]) / 2, T.v_at(yb_row - (P['batt_post_fwd'] if P['host'] == 'cm4' else 0.0), dt_w0)))
     if P['host'] == 'cm4':           # the carrier takes the Pi's post spot: a post in front of it instead
         posts.append(L['cm4']['post'])
         L['db_post_room'] = L['db_box'][0] - L['batt_right']
@@ -371,6 +373,9 @@ def compute(meas=None, **over):
         posts.append(((L['db_box'][3] + px0) / 2, T.v_at(yb_row, dt_w0)))
     L['deck_posts'] = posts
     L['tilt_bosses'] += [dict(kind='deck', u=u_, v=v_, w1=dt_w0, od=P['deck_post_od'], thread='M2.5') for u_, v_ in posts]
+    if P['host'] == 'cm4':           # the carrier's own posts: it is screwed down into them before the deck goes on
+        L['tilt_bosses'] += [dict(kind='cm4', u=u_, v=v_, w1=L['cm4']['w_post'], od=P['cm4_post_od'], thread='M2.5',
+                                  foot=(P['cm4_foot_od'], P['cm4_foot_drop'])) for u_, v_ in L['cm4']['holes']]
     # ribs/blocks on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent)
     ribs = []
     ls, lf = M['ledge_side'], M['ledge_front']
@@ -402,22 +407,20 @@ def compute(meas=None, **over):
 
 
 def cm4_layout(L, P, T):
-    """CM4-IO-BASE-A hung under the deck (components up), the USB HDMI Adapter on a one-bend right-side
+    """CM4-IO-BASE-A on floor posts under the deck (components up), the USB HDMI Adapter on a one-bend right-side
     deck flange.  All in T (u = x, v up the slope, w normal to it).  Fills L['cm4']."""
     C = PARTS['cm4']; b = C['boxes']; s = L['s']; Q = {}
     t = P['deck_t']; r = P['bend_r'] or t
     dw1 = P['deck_top_w']; dw0 = dw1 - t
     v_back = T.v_at(M['shelf'][0] * s - 2.0, dw0)
-    stock = P['standoff_lengths']
     # stack: deck underside -> pad -> heatsink -> CM4 -> DF40 stack -> PCB top
     pad_c = P['pad_t'] - P['pad_compress']
     cm_top = C['cm4_stack'] + C['cm4_t']
     hl, hw_, hh = P['heatsink']
     hdr = b['header_40p'][5]
-    need = max(hdr + P['header_clear'], cm_top + pad_c + (hh if hh else 0.5))
-    Lso = min(l for l in stock if l >= need - 1e-6)
-    hh = hh if hh else Lso - cm_top - pad_c
-    Q.update(standoff=Lso, hs=(hl, hw_, hh), pad_built=Lso - cm_top - hh, w_pcb=dw0 - Lso, header_gap=Lso - hdr)
+    gap = max(hdr + P['header_clear'], cm_top + pad_c + (hh if hh else 0.5))      # PCB top -> deck underside
+    hh = hh if hh else gap - cm_top - pad_c
+    Q.update(gap=gap, hs=(hl, hw_, hh), pad_built=gap - cm_top - hh, w_pcb=dw0 - gap, header_gap=gap - hdr)
     w_pcb = Q['w_pcb']
     # u: flange outer face at the wall, adapter inside it, carrier left of that
     uo = L['width'] - P['flange_inset']
@@ -427,7 +430,7 @@ def cm4_layout(L, P, T):
     v0 = v_back - P['cm4_hole_edge'] - max(y for _, y in C['holes'])
     Q.update(t=(u0, v0, w_pcb), uo=uo, u_ao=u_ao, u_ai=u_ai, v_back=v_back,
              usbc_left=u0 + C['dwg_boxes']['usb_c'][0],
-             deck_holes=[(u0 + x, v0 + y) for x, y in C['holes']])
+             holes=[(u0 + x, v0 + y) for x, y in C['holes']], w_post=w_pcb - C['pcb_t'])
     # adapter along the wall
     v_af = v0; v_ab = v_af + ad['w']       # in line with the carrier: the FFC connectors then face each other
     Q['tab_v'] = (v_af - P['flange_end_gap'], v_back)
@@ -856,6 +859,9 @@ def run(export=True, check=True, **over):
         rr = b['od'] / 2
         c = T.shape(Part.makeCylinder(rr, 80, V(b['u'], b['v'], b['w1'] - 80))).common(floor_clip)
         solids.append(c)
+        if b.get('foot'):
+            fod, fdr = b['foot']
+            solids.append(T.shape(Part.makeCylinder(fod / 2, 80, V(b['u'], b['v'], b['w1'] - fdr - 80))).common(floor_clip))
         if b.get('bottom_screw'):   # screw comes up through the floor into the standoff
             wh = b['w_head']
             cuts += [T.shape(Part.makeCylinder(P['relief_m25'] / 2, b['w1'] - wh + 2, V(b['u'], b['v'], wh - 1))),
@@ -932,14 +938,13 @@ def run(export=True, check=True, **over):
     deck_l = er.removeSplitter()
     if len(deck_l.Solids) > 1:
         deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
-    extra_holes = L['cm4']['deck_holes'] if P['host'] == 'cm4' else []
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
-                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts'] + extra_holes])
+                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']])
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
-    deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts'] + extra_holes])   # drill press, not in the DXF
-    L['n_deck_screws'] = len(L['deck_posts'] + extra_holes)
+    deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts']])   # drill press, not in the DXF
+    L['n_deck_screws'] = len(L['deck_posts'])
     deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
     step('deck done', fit=True)
 
@@ -1079,9 +1084,8 @@ def cm4_top(P):
 
 
 def cm4_build(L, P, T, feat, grp):
-    """carrier + adapter + standoffs + cable keep-outs as document objects (host='cm4')"""
+    """carrier + adapter + cable keep-outs as document objects (host='cm4')"""
     Q = L['cm4']; C = PARTS['cm4']; ad = PARTS['hdmi_ad']
-    dw0 = L['deck']['w'][0]
     pl = T.place(Q['t'])
     parts_ = cm4_parts(P, Q['hs'])
     for key, name, col, tr in (('carrier', 'cm4_carrier', (0.1, 0.45, 0.2), 0), ('carrier_dwg', 'cm4_carrier_dwg', (0.1, 0.6, 0.3), 40),
@@ -1096,13 +1100,6 @@ def cm4_build(L, P, T, feat, grp):
     feat('gap_pad', box(hx - hl / 2, hy - hw_ / 2, z0, hx + hl / 2, hy + hw_ / 2, z0 + Q['pad_built']), (0.6, 0.6, 0.9), 40, grp, pl)
     # USB HDMI Adapter (measured), in line with the carrier, ports through the flange
     feat('hdmi_adapter', read_cached(os.path.join(STEP_DIR, ad['file'])), (0.2, 0.4, 0.8), 0, grp, T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])))
-    # M2.5 F-F hex standoffs for the carrier (4), deck underside down to the board
-    af = P['standoff_af']; rr = af / math.sqrt(3)
-    def hexo(u, v, w0, h):
-        pts = [V(u + rr * math.cos(math.radians(30 + 60 * k)), v + rr * math.sin(math.radians(30 + 60 * k)), w0) for k in range(7)]
-        return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, h))
-    hw = [hexo(u, v, dw0 - Q['standoff'], Q['standoff']) for u, v in Q['deck_holes']]
-    feat('hw_cm4_standoffs', T.shape(Part.makeCompound(hw)), (0.85, 0.7, 0.3), 0, grp)
     # lowest point of the carrier (its Shape carries its Placement; the Bottom part is unplaced)
     L['cm4_low_z'] = min(o.Shape.BoundBox.ZMin for o in grp.Group if o.Name in ('cm4_carrier', 'cm4_carrier_dwg', 'cm4_m2'))
     for name, shp in cm4_keepouts(L, P, T).items():
@@ -1209,7 +1206,7 @@ def cm4_report(L):
     Q = L['cm4']; P = L['P']; C = PARTS['cm4']; t = P['deck_t']; ad = PARTS['hdmi_ad']
     hl, hw_, hh = Q['hs']
     T = L['T']; u0, v0, wp = Q['t']
-    out = ['', '## CM4 carrier (Waveshare CM4-IO-BASE-A), hung under the deck', '',
+    out = ['', '## CM4 carrier (Waveshare CM4-IO-BASE-A), on posts from the floor', '',
            'Components up, port edge (+X) toward the right wall, 40-pin header at the back. '
            'Placed at u %.1f, v %.1f (board origin, T frame); PCB from y %.1f to %.1f.' % (u0, v0, T.g(u0, v0, wp).y, T.g(u0, v0 + 55.88, wp).y), '',
            '### Stack-up (deck underside down, mm)', '', '| layer | thickness | w at its bottom |', '|---|---|---|']
@@ -1219,15 +1216,16 @@ def cm4_report(L):
                     ('CM4 module', C['cm4_t']), ('DF40HC(3.0) stack', C['cm4_stack'])):
         w -= d
         out.append('| %s | %.2f | %.2f |' % (name, d, w))
-    out += ['| PCB top = standoff end | | %.2f |' % wp,
-            '', '- **Carrier standoffs: 4 × M2.5 F-F %d mm** (stock), on the Pi-pattern holes, screws down through the deck.' % Q['standoff'],
+    out += ['| PCB top | | %.2f |' % wp,
+            '', '- **Carrier posts: 4, printed with the case bottom**, %.1f to %.1f mm tall, M2.5 insert on top, on the Pi-pattern holes. The board is screwed down from above before the deck goes on; nothing hangs from the deck.'
+            % tuple(f([(T.g(u_, v_, Q['w_post']).z - L['floor']) / math.cos(T.a) for u_, v_ in Q['holes']]) for f in (min, max)),
             '- 40-pin header (9.0) stays on: **%.1f mm** under the deck. HDMI0 6.0, KEY1 5.5, fan header 8.5 (assumed) are lower.' % Q['header_gap'],
             '- Bottom side: deepest part is the M.2 socket (6.7 below the PCB%s); lowest point z %.1f, floor %.2f: **%.1f mm** free below.'
             % (', SSD %s in the check' % P['cm4_m2'] if P['cm4_m2'] else ', no SSD', L.get('cm4_low_z', float('nan')), L['floor'],
                L.get('cm4_low_z', float('nan')) - L['floor']),
             '- Daughterboard moved to x %.1f..%.1f, leaving %.1f for a right-angle USB-C plug; %.1f between the battery and it for the deck post.'
             % (L['db_box'][0], L['db_box'][3], P['usbc_plug_ko'], L['db_post_room']),
-            '- The Pi\'s floor bosses are gone; its deck post moved in front of the carrier (%.1f mm between the carrier and the detour).' % Q['post_room'],
+            '- The Pi\'s deck post moved in front of the carrier (%.1f mm between the carrier and the detour).' % Q['post_room'],
             '', '### Right-side deck flange (one 90° bend down) and the USB HDMI Adapter', '',
             '| item | value |', '|---|---|',
             '| sheet | %.1f, inside bend radius %.1f, K %.2f, bend allowance %.2f |' % (t, Q['r'], P['k_factor'], Q['BA']),

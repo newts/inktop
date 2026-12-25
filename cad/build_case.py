@@ -136,15 +136,15 @@ PARAMS = dict(
     side_screw_in=5.1,         # side-wall deck screws: in from the wall (1.75 mm of steel outside the countersink, was 3.6 / 0.5)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
     # ---- light pipe for the battery board's level LEDs: slot in the deck, printed holder that snaps into it, laser-cut acrylic comb.
-    # THE LED POSITION IS A GUESS (no LEDs in the STEP, no scan of the board): the bare strip between the cells and the left wall.
+    # LEDs measured from the user's photo (docs/scans/battery_board_leds.webp), scaled on the board's mounting holes: about +-0.5 mm.
     lp=True,
-    lp_led=(56.0, 6.0),        # GUESS: middle of the LED row on the battery board (board x, y); the row runs along board x
-    lp_n=4, lp_pitch=5.0,      # GUESS: number of LEDs, spacing
+    lp_led=(66.5, 104.5),      # middle of the LED row on the battery board (board x, y); the row runs along board x
+    lp_n=4, lp_pitch=4.1,      # number of LEDs, spacing
     lp_led_gap=1.5,            # battery PCB top -> foot of the comb (LED about 0.8 high + air)
     lp_t=3.0,                  # acrylic sheet
-    lp_tooth=3.0, lp_fit=0.15, # tooth width; play around the teeth, each side
+    lp_tooth=2.5, lp_fit=0.15, # tooth width; play around the teeth, each side
     lp_fit_t=0.2,              # play across the sheet, each side: 3.4 takes 3 mm and 1/8 in sheet
-    lp_slot=(25.2, 7.0, 0.5),  # deck slot: along the row, across, corner radius
+    lp_slot=(22.0, 7.0, 0.5),  # deck slot: along the row, across, corner radius
     lp_flange=0.8,             # holder's end lips on top of the deck (the bezel closes 1.49 above it)
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
@@ -1035,6 +1035,9 @@ def run(export=True, check=True, **over):
     deck_l = er.removeSplitter()
     if len(deck_l.Solids) > 1:
         deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
+    # the wall tops dip up to 0.25 below the deck's top at the front corners: without this the sheet keeps a thin skin over them
+    under = max((f_ for f_ in deck_l.Faces if abs(f_.CenterOfMass.z - dw0) < 1e-4 and abs(f_.normalAt(0, 0).z) > 0.999), key=lambda f_: f_.Area)
+    deck_l = deck_l.common(Part.Face(under.OuterWire).extrude(V(0, 0, dw1 - dw0))).removeSplitter()
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
                         [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']] +
                         ([lightpipe_slot(L)] if P['lp'] else []))
@@ -1380,8 +1383,8 @@ def write_report(L):
         lines += cm4_report(L)
     if 'lp' in L:
         P, Q = L['P'], L['lp']; o = lightpipe_comb_outline(L)
-        lines += ['', '## Battery light pipe (LED POSITION IS A GUESS: measure the board before cutting the deck)', '',
-                  '- LEDs assumed: %d, %.1f apart, row centred at board x %.1f, y %.1f, running along board x (the bare strip between the cells and the left wall).'
+        lines += ['', '## Battery light pipe (LED position from a photo, about +-0.5 mm)', '',
+                  '- LEDs: %d, %.1f apart, row centred at board x %.1f, y %.1f, running front to back at the front right corner of the board.'
                   % ((P['lp_n'], P['lp_pitch']) + tuple(P['lp_led'])),
                   '- Deck slot %.1f x %.1f, corners R%.1f, centred at u %.1f, v %.1f.' % (tuple(P['lp_slot']) + (Q['u'], Q['v'])),
                   '- Comb: `lightpipe_comb.dxf`, %.1f mm clear acrylic, %.1f x %.1f; feet %.1f above the battery PCB.'

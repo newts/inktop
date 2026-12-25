@@ -53,7 +53,8 @@ Full `run()` with the clash check and lid sweep; the sweep should only show the 
 - Still on hold: power switch.
 
 ## To measure on the real boards (calipers)
-- **Battery board LEDs (before the deck is cut):** how many, their spacing, and the row's middle from the board's barrel-jack edge (board x) and from its left-wall edge (board y). `lp_led`, `lp_n` and `lp_pitch` in `build_case.py` are guesses. The model assumes the row runs front to back; if it runs left to right, the holder has to be turned.
+- **Battery board LEDs (before the deck is cut):** middle of the level-LED row to the board's front edge (10.5 from the photo) and to its right edge (2.5), spacing 4.1.
+- **Battery board's 2x9 header:** in the photo it faces up; the board's STEP has it on the underside.
 - Adapter: USB and HDMI shell height above the PCB (6.4 and 6.2 from the scan, ±0.3), PCB thickness (1.6), ribbon connector height.
 - Carrier: the 40-pin header (9.0), the fan header (8.5 assumed) and the USB-C jack (3.3 assumed). The header sets the 10 mm between the carrier and the deck, so check it before printing the final case. Then measure the real gap on the print, with the deck on, before machining the heatsink block.
 - Modos board: holes, ribbon, USB and HDMI connectors, buttons (task 6).

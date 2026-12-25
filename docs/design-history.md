@@ -2,8 +2,9 @@
 
 # Round 4h: light pipe for the battery LEDs (branch `battery-light-pipe`, 2026-12-25)
 
-- **The LED position is a guess.** Neither the STEP nor the scans show the battery board's LEDs. Assumed: 4 LEDs, 5 mm apart, on the largest bare strip of the board's top, between the cells and the left wall.
-- **One slot in the steel** (25.2 x 7), not one hole per LED. The printed holder has the four windows, so a different count or spacing within the slot only changes the holder and the comb. A different place moves the slot.
+- **LED position** from the user's photo (`docs/scans/battery_board_leds.webp`), scaled on the board's mounting holes: 4 LEDs, 4.1 mm apart, front to back, row middle at board x 66.5, y 104.5 (about ±0.5 mm). The first version was a guess on the wrong side of the board.
+- **Deck front corners:** the 3D sheet had a skin up to 0.25 mm thick over the case's wall tops there. It's trimmed to the outline of its underside now, which is what the DXF always used.
+- **One slot in the steel** (22 x 7), not one hole per LED. The printed holder has the four windows, so a different count or spacing within the slot only changes the holder and the comb. A different place moves the slot.
 - **Holder** (`lightpipe_holder`): snaps in from above, with an arm at each end hooking under the sheet. Its lips stand 0.8 mm above the deck; the closed bezel is 1.49 above it. It prints on its long side, so the arms bend along the layers.
 - **Comb** (`lightpipe_comb`): 3 mm acrylic, pushed in from below until two clips catch its ears. The links between the teeth are 2 mm tall to limit light crossing over, and the feet are cut parallel to the battery board.
 - The clash check includes both parts, and they come down with the deck in the drop-in test.

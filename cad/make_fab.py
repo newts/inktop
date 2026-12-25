@@ -4,7 +4,7 @@ make_fab.py -- files for the printer and the laser, from the last build (plain P
 
     python3 cad/make_fab.py        # after build_case.run(), which writes the STLs this reads
 
-out/bambu_fit_tests.3mf          the small parts to print now, laid out on one plate; slice in Bambu Studio
+out/bambu_lightpipe_holder.3mf          two holders (one spare) on one plate; slice in Bambu Studio
 out/lightpipe_slot_coupon.dxf    the deck's light pipe slot in a small plate: try the snap in scrap of the deck's sheet
 """
 import ast
@@ -15,8 +15,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-PLATE = [('lightpipe_holder', 2), ('adapter_platform_testfit', 1), ('flange_testfit', 1)]      # part, copies
-FLIP = {'flange_testfit'}                                    # turned over: deck face on the bed, flange up, no supports
+PLATE = [('lightpipe_holder', 2)]      # part, copies
 GAP, CENTRE = 10.0, 128.0                                    # between parts; middle of a 256 mm bed
 
 
@@ -41,9 +40,6 @@ def write_3mf(path, plate):
     objs, items, x = [], [], 0.0
     for oid, (name, copies) in enumerate(plate, 1):
         vs, ts = read_stl(os.path.join(OUT, name + '.stl'))
-        if name in FLIP:                                     # half a turn about y, not a mirror
-            w, h = max(v[0] for v in vs), max(v[2] for v in vs)
-            vs = [(w - v[0], v[1], h - v[2]) for v in vs]
         w, d = max(v[0] for v in vs), max(v[1] for v in vs)
         objs.append('<object id="%d" name="%s" type="model"><mesh><vertices>%s</vertices><triangles>%s</triangles></mesh></object>' % (
             oid, name, ''.join('<vertex x="%.4f" y="%.4f" z="%.4f"/>' % v for v in vs),
@@ -82,6 +78,6 @@ def write_coupon(path, w=45.0, h=25.0):
 
 
 if __name__ == '__main__':
-    write_3mf(os.path.join(OUT, 'bambu_fit_tests.3mf'), PLATE)
+    write_3mf(os.path.join(OUT, 'bambu_lightpipe_holder.3mf'), PLATE)
     write_coupon(os.path.join(OUT, 'lightpipe_slot_coupon.dxf'))
-    print('wrote bambu_fit_tests.3mf and lightpipe_slot_coupon.dxf')
+    print('wrote bambu_lightpipe_holder.3mf and lightpipe_slot_coupon.dxf')

@@ -4,7 +4,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 
 ## Open in FreeCAD
 - `cad/inktop_cm4.FCStd`: round 4 on the `cm4-carrier` branch, with the CM4 carrier on floor posts under the deck and the deck's right-side flange. Builds on this branch write this file (`DOC_NAME` in `build_case.py`).
-- `cad/inktop_pi4_round3.FCStd`: the round 3 assembly (Pi 4), kept as the reference.
+- Older rounds are in git history, last present in commit `12a8ad9`: `cad/inktop_pi4_round3.FCStd` (round 3, Pi 4) and `archive/` (rounds 1 and 2). Get one back with `git checkout 12a8ad9 -- <path>`.
 
 ## Layout
 | path | what |
@@ -13,7 +13,6 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `cad/check_case.py` | clash check and lid-opening sweep (`run()` calls it) |
 | `cad/parts.py` | board and part dimensions (`PARTS`) |
 | `cad/inktop_cm4.FCStd` | round 4 assembly, rewritten by each build on this branch (`host='cm4'`) |
-| `cad/inktop_pi4_round3.FCStd` | round 3 assembly (Pi 4), the reference; `host='pi4'` rebuilds that layout |
 | `cad/claude_bridge.FCMacro` | run once per FreeCAD session so builds dropped into `cad/bridge/in/` run live in the GUI |
 | `cad/source/` | my original case shells (`base_shell.step`, `lid_shell.step`), scale 1 |
 | `cad/boards/` | STEP models of the boards: keyboard (syndrome), battery, detour, panel, Modos, mega adapter, Waveshare CM4-IO-BASE-A (STEP + DWG; `cm4_io_base_a.md` has every part position, from both files) |
@@ -24,7 +23,6 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `keyboard/` | KLE layout, plate DXF/SVG, key switch model |
 | `releases/2026-11-28-fittest/` | the files printed and laser-cut for the round 3 fit test (fit confirmed); read its README for print settings |
 | `docs/design-history.md` | design notes and decisions, rounds 1–4 |
-| `archive/` | superseded round 1 (3MF shells) and round 2 (generated-case scripts) |
 
 ## Build
 From `cad/`:

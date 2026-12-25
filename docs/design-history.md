@@ -1,4 +1,4 @@
-> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
+> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
 # Round 4g: the carrier stands on the case floor (branch `carrier-floor-mount`, 2026-12-18)
 
@@ -56,7 +56,7 @@ Measured from 600 dpi scans of the user's boards (`docs/scans/cm4_boards_*.jpg`;
 
 # Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
 
-The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is kept as `cad/inktop_pi4_round3.FCStd`, and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.
+The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is in git history as `cad/inktop_pi4_round3.FCStd` (commit `12a8ad9`), and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.
 
 ## Decisions
 - **Board data:** the STEP was checked in FreeCAD, and the DWG converted with the ODA File Converter and registered to it exactly (DXF = STEP + (436.134, 224.680)). The DWG supplied the parts the STEP leaves out: USB-C power, fan header, 3 CSI/DSI FFCs, the HDMI1 and USB FFCs (both bottom side, +X edge), the M.2 socket and a CR1220 holder. The DWG is 2D, so their heights are assumed; see `cad/boards/cm4_io_base_a.md`.

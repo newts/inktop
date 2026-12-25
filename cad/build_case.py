@@ -31,7 +31,7 @@ STEP_DIR = os.path.join(HERE, 'boards')
 CACHE = os.path.join(HERE, '.brep_cache')
 OUT = os.path.join(HERE, 'out')
 # FreeCAD document name, saved as <DOC_NAME>.FCStd. 'inktop' is the round 3 file;
-# this branch builds 'inktop_cm4' so a build never overwrites it (reference: inktop_pi4_round3.FCStd)
+# this branch builds 'inktop_cm4' so a build never overwrites it (round 3 is in git history: 12a8ad9:cad/inktop_pi4_round3.FCStd)
 DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
 import parts as IL

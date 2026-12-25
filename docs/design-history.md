@@ -1,4 +1,4 @@
-> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
+> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
 # Round 4g: the carrier stands on the case floor (branch `carrier-floor-mount`, 2026-12-18)
 

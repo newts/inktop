@@ -9,7 +9,7 @@ An e-ink laptop. The README has the file layout; `docs/design-history.md` has th
 - The full check: `W.run(check=False)`, then `python3 cad/check_parallel.py`. It runs on several cores and does every test twice, with FreeCAD's booleans and on meshes. The check inside `run()` is slower and uses only the booleans, which can miss an overlap without an error.
 - Live in the GUI: the user runs `cad/claude_bridge.FCMacro` once per FreeCAD session. After that, any script dropped into `cad/bridge/in/` runs in their open FreeCAD, so they watch each build. Use the bridge when they have FreeCAD open.
 - Board STEPs are cached as BREP in `cad/.brep_cache/`; delete an entry to force a re-read.
-- `cad/out/` is build output, kept in git: commit it with the CAD change that made it, once the full check passes. Delete files for parts that no longer exist. The exception is `inktop_assembly.step` (about 90 MB, git-ignored): any build makes it again. `cad/inktop.FCStd` is rewritten by each build.
+- `cad/out/` is build output, kept in git: commit it with the CAD change that made it, once the full check passes. Delete files for parts that no longer exist. The exception is `inktop_assembly.step` (about 90 MB, git-ignored): any build makes it again. `cad/inktop_cm4.FCStd` is rewritten by each build.
 - `tools/step_bbox.py` reads part bounding boxes from a STEP without FreeCAD.
 
 ## Conventions

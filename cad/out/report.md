@@ -88,6 +88,13 @@ The kit's 60 mm cables (contacts on opposite sides) are the right type. Slack lo
 - `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2, to the daughterboard.
 - `KEEPOUT_usb_glider`: same pads, back to the deck edge toward the hinge (the lid cabling is still on hold).
 
+## Battery light pipe (LED POSITION IS A GUESS: measure the board before cutting the deck)
+
+- LEDs assumed: 4, 5.0 apart, row centred at board x 56.0, y 6.0, running along board x (the bare strip between the cells and the left wall).
+- Deck slot 25.2 x 7.0, corners R0.5, centred at u 11.7, v -64.0.
+- Comb: `lightpipe_comb.dxf`, 3.0 mm clear acrylic, 20.9 x 24.5; feet 1.5 above the battery PCB.
+- Holder: `lightpipe_holder.stl`, already lying the way it prints.
+
 ## Width room (mm that could come out, per constraint)
 
 - lid: panel + bezel screws: 43.0

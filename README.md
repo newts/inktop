@@ -11,6 +11,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 |---|---|
 | `cad/build_case.py` | builds everything: parameters at the top, `run()` builds, exports and checks |
 | `cad/check_case.py` | clash check and lid-opening sweep (`run()` calls it) |
+| `cad/make_fab.py` | after a build: `cad/out/bambu_fit_tests.3mf` (small parts to print, on one plate) and `lightpipe_slot_coupon.dxf` (laser it from scrap of the deck's sheet to try the snap) |
 | `cad/parts.py` | board and part dimensions (`PARTS`) |
 | `cad/inktop_cm4.FCStd` | round 4 assembly, rewritten by each build on this branch (`host='cm4'`) |
 | `cad/claude_bridge.FCMacro` | run once per FreeCAD session so builds dropped into `cad/bridge/in/` run live in the GUI |
@@ -65,6 +66,7 @@ Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts 
 ### Hardware still open in the CAD
 - [ ] **Insert pockets: waiting for the insert test block.** The CAD still has the old straight pockets (M2.5 Ø3.6 × 4.5, M2 Ø3.2 × 3.5). Try the inserts in the test block, then set `insert_m25` / `insert_m2`. McMaster's catalogue sizes are M2.5 Ø3.86 and M2 Ø3.0, 8° taper, at least 4.4 and 3.9 deep; a trial build showed there is room for those. **Don't print the final case before this is done.** The taper isn't in the script yet.
 - [ ] **USB HDMI Adapter platform: modelled, not test-printed yet.** The board clips into a platform printed with the case bottom, and the deck's flange slides down over its ports (`docs/images/adapter_platform.png`). Print `cad/out/adapter_platform_testfit.stl` and `flange_testfit.stl` and try the real board and cables. **Don't cut the deck before that**: the flange's notches depend on it.
+- [ ] **Battery light pipe: modelled on a guessed LED position.** The battery board's model has no LEDs, so `lp_led`, `lp_n` and `lp_pitch` are guesses. **Don't cut the deck before the real LEDs are measured**: the slot's place depends on them. Print `cad/out/lightpipe_holder.stl` as it lies and laser `cad/out/lightpipe_comb.dxf` from 3 mm clear acrylic. With the deck off, snap the holder into the slot from above, then push the comb in from below until it clicks.
 - [ ] **New place for the Modos board:** its openings in the lid are closed (`modos_cutouts=False`). The new place depends on the mega adapter, the panel's ribbon, and flat USB and HDMI cables coming up through the hinge. See `HANDOFF.md`, task 6. **Don't print the lid before this is done.**
 - [ ] **Closing magnets (idea, not decided, nothing modelled):** the original case had magnets to hold it shut. Candidate: one Ø8 × 3 magnet per side in a lid boss, showing through a hole in the bezel and pulling on the deck's steel.
   - Spot: about 20 mm in from each side and 35–40 mm back from the front edge (u 20 / 262, v −170 in the tilted frame). Deck and bezel are solid there, and the lid is about 11 mm deep behind the bezel.
@@ -113,4 +115,4 @@ Don't dimple instead. Dimple dies are for thin sheet (about 1 mm or less), most 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).
 - Round 4 (branch `cm4-carrier`): CM4 carrier on posts from the floor, with its heatsink touching the deck through a gap pad; USB HDMI Adapter clipped in beside it, behind a one-bend right-side deck flange. Open points are in `docs/design-history.md`.
-- Next: test-print the adapter platform, insert pockets, measure the heatsink, lid-to-base cabling and the panel FPC fold, power switch, light pipe for the battery LEDs.
+- Next: test-print the adapter platform, insert pockets, measure the heatsink, lid-to-base cabling and the panel FPC fold, power switch, measure the battery LEDs for the light pipe.

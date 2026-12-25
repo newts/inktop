@@ -1,5 +1,13 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4h: light pipe for the battery LEDs (branch `battery-light-pipe`, 2026-12-25)
+
+- **The LED position is a guess.** Neither the STEP nor the scans show the battery board's LEDs. Assumed: 4 LEDs, 5 mm apart, on the largest bare strip of the board's top, between the cells and the left wall.
+- **One slot in the steel** (25.2 x 7), not one hole per LED. The printed holder has the four windows, so a different count or spacing within the slot only changes the holder and the comb. A different place moves the slot.
+- **Holder** (`lightpipe_holder`): snaps in from above, with an arm at each end hooking under the sheet. Its lips stand 0.8 mm above the deck; the closed bezel is 1.49 above it. It prints on its long side, so the arms bend along the layers.
+- **Comb** (`lightpipe_comb`): 3 mm acrylic, pushed in from below until two clips catch its ears. The links between the teeth are 2 mm tall to limit light crossing over, and the feet are cut parallel to the battery board.
+- The clash check includes both parts, and they come down with the deck in the drop-in test.
+
 # Round 4g: the carrier stands on the case floor (branch `carrier-floor-mount`, 2026-12-18)
 
 The user's idea, to make assembly easier. It replaces the hanging mount from round 4.

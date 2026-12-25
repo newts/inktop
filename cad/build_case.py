@@ -135,6 +135,17 @@ PARAMS = dict(
     plat_hook_t=1.4, plat_hook_lip=0.8,   # hook arm thickness, lip over the PCB
     side_screw_in=5.1,         # side-wall deck screws: in from the wall (1.75 mm of steel outside the countersink, was 3.6 / 0.5)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
+    # ---- light pipe for the battery board's level LEDs: slot in the deck, printed holder that snaps into it, laser-cut acrylic comb.
+    # THE LED POSITION IS A GUESS (no LEDs in the STEP, no scan of the board): the bare strip between the cells and the left wall.
+    lp=True,
+    lp_led=(56.0, 6.0),        # GUESS: middle of the LED row on the battery board (board x, y); the row runs along board x
+    lp_n=4, lp_pitch=5.0,      # GUESS: number of LEDs, spacing
+    lp_led_gap=1.5,            # battery PCB top -> foot of the comb (LED about 0.8 high + air)
+    lp_t=3.0,                  # acrylic sheet
+    lp_tooth=3.0, lp_fit=0.15, # tooth width; play around the teeth, each side
+    lp_fit_t=0.2,              # play across the sheet, each side: 3.4 takes 3 mm and 1/8 in sheet
+    lp_slot=(25.2, 7.0, 0.5),  # deck slot: along the row, across, corner radius
+    lp_flange=0.8,             # holder's end lips on top of the deck (the bezel closes 1.49 above it)
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
 
@@ -399,6 +410,9 @@ def compute(meas=None, **over):
     L['deck_batt_gap'] = (T.g(0, T.v_at(batt_back - cf[3], dt_w0), dt_w0).z - L['batt_top'])
     L['caps_above_deck'] = (w_kb + kb['cap_top'] + P['cap_extra']) - dt_w1
 
+    if P['lp']:
+        lightpipe_layout(L, P, T)
+
     # overall
     L['size'] = (M['width'] * s - D, 182.0 * s)
     L['closed_front'] = 27.0 * s
@@ -595,6 +609,89 @@ def read_cached(path):
     s = Part.read(path)
     s.exportBrep(c)
     return s
+
+
+def lightpipe_layout(L, P, T):
+    """where the light pipe sits: teeth square to the deck, each foot straight over its LED"""
+    bx, by = P['lp_led']; bt_ = L['batt']['t']
+    zf = bt_[2] + PARTS['batt']['boxes']['pcb'][5] + P['lp_led_gap']
+    leds = [T.l(bt_[0] + by, bt_[1] - (bx + (i - (P['lp_n'] - 1) / 2) * P['lp_pitch']), zf) for i in range(P['lp_n'])]
+    vs = sorted(p.y for p in leds)
+    vc = (vs[0] + vs[-1]) / 2
+    sa, ca = math.sin(T.a), math.cos(T.a); dw1 = L['deck']['w'][1]
+    L['lp'] = dict(u=bt_[0] + by, v=vc, teeth=[v - vc for v in vs],       # local frame: a = v - vc, b = u, w from the deck top
+                   foot=lambda a: (zf - M['zp0'] * L['s'] - (vc + a) * sa) / ca - dw1)
+    half = L['lp']['teeth'][-1] + P['lp_tooth'] / 2
+    if half + 3.6 > P['lp_slot'][0] / 2 + 1e-2:
+        L['notes'].append('light pipe: the LED row is too long for lp_slot (needs %.1f)' % (2 * half + 7.2))
+
+
+LP_BLOCK = 10.0     # holder: depth of the guide block below the deck top; the comb's links and ears start here
+LP_EAR = (1.5, 6.0)     # comb: ears outside the end teeth (width, height) that the holder's clips catch
+
+
+def lp_prism(L, pts, t):
+    """polygon in (a, w below/above the deck top) -> solid of thickness t across the row, in T"""
+    Q = L['lp']; w1 = L['deck']['w'][1]
+    p = [V(Q['u'] - t / 2, Q['v'] + a, w1 + w) for a, w in pts]
+    return Part.Face(Part.makePolygon(p + p[:1])).extrude(V(t, 0, 0))
+
+
+def lightpipe_comb_outline(L):
+    """acrylic comb as one closed outline (a, w): teeth up to the holder's top face, feet cut parallel to the battery PCB,
+    thin links between the teeth (little light crosses over), an ear on each end"""
+    P, Q = L['P'], L['lp']; h = P['lp_tooth'] / 2; top = P['lp_flange']
+    zl = -LP_BLOCK; link = 2.0; ew, eh = LP_EAR
+    T_ = Q['teeth']; up, dn = [], []
+    for i, a in enumerate(T_):
+        up += [(a - h, zl), (a - h, top), (a + h, top), (a + h, zl)]
+        foot = [(a - h, Q['foot'](a - h)), (a + h, Q['foot'](a + h))]
+        dn += ([(a - h, zl - eh)] if i == 0 else [(a - h, zl - link)]) + foot + ([(a + h, zl - eh)] if i == len(T_) - 1 else [(a + h, zl - link)])
+    x0, x1 = T_[0] - h - ew, T_[-1] + h + ew
+    return [(x0, zl)] + up + [(x1, zl), (x1, zl - eh)] + dn[::-1] + [(x0, zl - eh)]
+
+
+def lightpipe_holder(L):
+    """printed holder.  From above it snaps into the deck slot: an arm at each end, rooted at the bottom of the block, hooks
+    under the sheet.  Then the comb goes in from below until two clips catch under its ears.  Prints lying on its long side,
+    without supports, so the arms bend along the layers"""
+    P, Q = L['P'], L['lp']; f = P['lp_fit']; t = P['deck_t']
+    half = Q['teeth'][-1] + P['lp_tooth'] / 2
+    B = P['lp_slot'][1] - 2 * f                         # width across the row
+    top, z = P['lp_flange'], -LP_BLOCK
+    A = P['lp_slot'][0] / 2 - f                         # outer face of the arms
+    bl = half + f + 1.2                                 # guide block half length
+    r = lambda sg, a0, w0, a1, w1: lp_prism(L, [(sg * a0, w0), (sg * a1, w0), (sg * a1, w1), (sg * a0, w1)], B)
+    sol = [r(1, -bl, z, bl, top)]
+    ei = half + LP_EAR[0] + f                           # clip's inner face
+    zb = z - LP_EAR[1] - 0.15                           # clip's catch face, under the ear
+    hk = -t - 0.1                                       # hook's catch face, under the sheet
+    for sg in (-1, 1):
+        sol += [r(sg, bl - 0.5, 0, A + 1.6, top),       # lip on the deck
+                r(sg, bl - 0.5, z, A, z + 1.4),         # foot that carries the arm and the clip
+                r(sg, A - 1.0, z, A, -0.3),             # arm
+                lp_prism(L, [(sg * (A - 0.1), hk), (sg * (A + 0.7), hk), (sg * (A + 0.7), hk - 0.5), (sg * (A - 0.1), hk - 3.5)], B),
+                r(sg, ei, zb - 1.6, ei + 0.9, z + 0.5),   # clip
+                lp_prism(L, [(sg * (ei + 0.1), zb), (sg * (ei - 0.6), zb), (sg * (ei - 0.6), zb - 0.3), (sg * (ei + 0.1), zb - 1.6)], B)]
+    h = P['lp_tooth'] / 2 + f
+    win = [lp_prism(L, [(a - h, z - 1), (a + h, z - 1), (a + h, top + 1), (a - h, top + 1)], P['lp_t'] + 2 * P['lp_fit_t'])
+           for a in Q['teeth']]
+    return sol[0].fuse(sol[1:]).cut(win).removeSplitter()
+
+
+def lightpipe_slot(L):
+    """cutter for the deck, in T"""
+    P, Q = L['P'], L['lp']; ln, wd, r = P['lp_slot']; w0 = L['deck']['w'][0]
+    b = Part.makeBox(wd, ln, 10, V(Q['u'] - wd / 2, Q['v'] - ln / 2, w0 - 5))
+    return b.makeFillet(r, [e for e in b.Edges if abs(e.Vertexes[0].Point.z - e.Vertexes[-1].Point.z) > 5])
+
+
+def write_outline_dxf(pts, path):
+    """R12 DXF of one closed outline, in mm, moved to the origin"""
+    ox, oy = min(p[0] for p in pts), min(p[1] for p in pts)
+    ents = ['0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a[0] - ox, a[1] - oy, b[0] - ox, b[1] - oy)
+            for a, b in zip(pts, pts[1:] + pts[:1])]
+    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
 
 
 def ray(shape, p0, p1):
@@ -939,13 +1036,18 @@ def run(export=True, check=True, **over):
     if len(deck_l.Solids) > 1:
         deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
-                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']])
+                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']] +
+                        ([lightpipe_slot(L)] if P['lp'] else []))
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
     deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts']])   # drill press, not in the DXF
     L['n_deck_screws'] = len(L['deck_posts'])
     deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
+    if P['lp']:
+        lp_h = lightpipe_holder(L); lp_c = lp_prism(L, lightpipe_comb_outline(L), P['lp_t'])
+        feat('lightpipe_holder', T.shape(lp_h), (0.15, 0.15, 0.15), 0, bottom)
+        feat('lightpipe_comb', T.shape(lp_c), (0.6, 0.9, 1.0), 50, bottom)
     step('deck done', fit=True)
 
     # ---------------- lid: ledge out, bezel pocket, bosses, Modos cut-outs
@@ -1023,6 +1125,11 @@ def run(export=True, check=True, **over):
             strip = deck_l.common(box(Q['u_ao'] - 24.0, Q['tab_v'][0], -60, 400, Q['tab_v'][1], 10))
             for shp, n in ((hp, 'adapter_platform_testfit'), (strip, 'flange_testfit')):
                 shp.exportStep(os.path.join(OUT, n + '.step')); shp.exportStl(os.path.join(OUT, n + '.stl'))
+        if P['lp']:
+            pr = lp_h.copy(); pr.rotate(V(0, 0, 0), V(0, 1, 0), 90)     # lying on its long side, as printed
+            bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
+            pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); pr.exportStl(os.path.join(OUT, 'lightpipe_holder.stl'))
+            write_outline_dxf(lightpipe_comb_outline(L), os.path.join(OUT, 'lightpipe_comb.dxf'))
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
         write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'), bend_lines)   # flat pattern + bend lines
         try:
@@ -1271,6 +1378,15 @@ def write_report(L):
               % ((L.get('n_deck_screws', 0),) + L['P']['insert_m25'] + L['P']['insert_m2'])]
     if 'cm4' in L:
         lines += cm4_report(L)
+    if 'lp' in L:
+        P, Q = L['P'], L['lp']; o = lightpipe_comb_outline(L)
+        lines += ['', '## Battery light pipe (LED POSITION IS A GUESS: measure the board before cutting the deck)', '',
+                  '- LEDs assumed: %d, %.1f apart, row centred at board x %.1f, y %.1f, running along board x (the bare strip between the cells and the left wall).'
+                  % ((P['lp_n'], P['lp_pitch']) + tuple(P['lp_led'])),
+                  '- Deck slot %.1f x %.1f, corners R%.1f, centred at u %.1f, v %.1f.' % (tuple(P['lp_slot']) + (Q['u'], Q['v'])),
+                  '- Comb: `lightpipe_comb.dxf`, %.1f mm clear acrylic, %.1f x %.1f; feet %.1f above the battery PCB.'
+                  % (P['lp_t'], max(p[0] for p in o) - min(p[0] for p in o), max(p[1] for p in o) - min(p[1] for p in o), P['lp_led_gap']),
+                  '- Holder: `lightpipe_holder.stl`, already lying the way it prints.']
     lines += ['', '## Width room (mm that could come out, per constraint)', '']
     lines += ['- %s: %.1f' % kv for kv in L.get('width_room', {}).items()]
     lines += ['- **taken: %.1f** (most %.1f)' % (L['squeeze'], L.get('width_room_max', 0))]

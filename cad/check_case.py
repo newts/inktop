@@ -25,13 +25,14 @@ EXPECTED = {   # boards seated on their bosses touch by design
 }
 DROP = (2, 5, 8, 11, 14, 17, 20, 25, 30, 40)   # mm above its seat, along the deck's normal
 CARRIER_SET = ('cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad')
+DECK_SET = ('deck_plate', 'lightpipe_holder', 'lightpipe_comb')      # the light pipe hangs in the deck
 # lowered in one after the other: (what, parts that move, parts that are not in yet)
-DROP_STEPS = (('carrier', CARRIER_SET, ('deck_plate',)), ('deck', ('deck_plate',), ()))
+DROP_STEPS = (('carrier', CARRIER_SET, DECK_SET), ('deck', DECK_SET, ()))
 SWEEP = (0, 20, 45, 70, 90, 100, 111, 120, 130, 150)
 
 
 NAMES = ['case_bottom', 'keyboard_syndrome', 'detour_extension', 'battery_board', 'PLACEHOLDER_raspberry_pi',
-         'PLACEHOLDER_kb_daughterboard', 'ENVELOPE_planned_caps', 'deck_plate', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
+         'PLACEHOLDER_kb_daughterboard', 'ENVELOPE_planned_caps', 'deck_plate', 'lightpipe_holder', 'lightpipe_comb', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
          'modos_mega_adapter',
          # host='cm4'
          'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad', 'hdmi_adapter',

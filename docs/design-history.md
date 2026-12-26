@@ -1,5 +1,10 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4i: plain holes in the steel (branch `battery-light-pipe`, 2026-12-26)
+
+- **No countersinks in the deck and bezel**: the user changed screws. The holes are plain Ø2.7 in the 3D model too; the laser DXFs always were, so they didn't change. The keyboard plate's floor screws keep their cones (printed plastic).
+- **Head height:** the heads now sit on the steel, and the closed bezel is 1.49 mm above the deck. The heads must be lower than that. No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The heads aren't modelled: the new screw's size isn't recorded yet.
+
 # Round 4h: light pipe for the battery LEDs (branch `battery-light-pipe`, 2026-12-25)
 
 - **LED position** from the user's photo (`docs/scans/battery_board_leds.webp`), scaled on the board's mounting holes: 4 LEDs, 4.1 mm apart, front to back, row middle at board x 66.5, y 104.5 (about ±0.5 mm). The first version was a guess on the wrong side of the board.

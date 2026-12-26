@@ -35,7 +35,9 @@ Or in the FreeCAD GUI with the bridge macro running. Board STEPs are cached as B
 ## Hardware BOM
 **Ordered from McMaster on 2026-12-07.** This is the hardware for the round 4 design (CM4 carrier, steel deck and bezel). The CAD matches it except for the insert pockets: see "Hardware still open in the CAD" below. Boards, cells, the panel, and the printed and lasered parts aren't listed.
 
-The rules: as few types as possible, Torx drive, 90° countersunk flat heads everywhere (they look industrial, and they sit flush on the deck and bezel), and one length per thread size.
+The rules: as few types as possible, Torx drive, and one length per thread size.
+
+**Changed 2026-12-26:** the deck and bezel have plain Ø2.7 holes, no countersinks; their screws (16) sit on top of the steel. The closed lid leaves 1.49 mm between deck and bezel, so **those heads must be lower than that** (a standard M2.5 pan head, about 2 mm, is too tall). No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The part number of the new screws isn't recorded yet; the table below is the original order.
 
 ### What was ordered
 | McMaster | part | qty ordered | used | where |
@@ -47,14 +49,14 @@ The rules: as few types as possible, Torx drive, 90° countersunk flat heads eve
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 0 | spare: the CM4 carrier now stands on printed posts |
 | 95947A007 | M2.5 F-F hex standoff, 4.5 mm hex, 12 mm, aluminium | 3 | 2 | keyboard plate, back pair |
-| 2739A37 | 90° fluteless (zero-flute) countersink, HSS, for 5/32"–13/32" holes | 1 | | the steel deck and bezel |
+| 2739A37 | 90° fluteless (zero-flute) countersink, HSS, for 5/32"–13/32" holes | 1 | | not needed any more (was for the steel deck and bezel) |
 
 Already on hand: **M3 × 40** screws for the two hinge pins (they go in the Ø3.05 bores; use a nut or threadlocker to keep them in), and some M2.5 × 5 DIN 965 A2 (Phillips) countersunk as backup.
 
 Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts now; it gets taped in wherever it fits.
 
 ### Stack-ups (why these lengths work)
-- **Deck and bezel (1.5 mm steel):** an M2.5 × 5 flat head leaves 3.5 mm of thread below the sheet, which goes into the 3.4 mm insert and on into the 4 mm relief hole under it.
+- **Deck and bezel (1.5 mm steel):** an M2.5 screw with 5 mm under the head leaves 3.5 mm of thread below the sheet, which goes into the 3.4 mm insert and on into the 4 mm relief hole under it.
 - **Battery board (1.6 PCB):** about 3.4 mm into the insert. The head sits about 1 mm proud on the plain PCB hole, which is fine for this load.
 - **Keyboard front standoffs (6 mm):** the standoff sits 0.2 mm into a pocket in the floor, so **the plate height doesn't change** and normal-profile caps still fit. Measured on the model, the floor under it is about 2.6 mm (2.3 in the hex recesses), so the floor screw reaches 2.7 mm into the standoff and leaves a 0.8 mm land above its cone.
   - **Don't countersink the keyboard plate's top holes.** On the plain Ø2.7 hole the head stands about 1.4 mm proud (it's hidden under the deck) and the screw goes in about 2.1 mm: 4.8 of 6 mm used. Countersunk flush it would go in 3.5 mm and the two screws would meet. If they ever do, use an M2.5 × 4 on top.
@@ -81,36 +83,25 @@ Done on 2026-12-17: front-corner deck screws moved in to 12.5 mm from the case's
 Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs with countersunk floor screws, 4.5 mm hex, daughterboard bosses removed, countersinks modelled in the deck and bezel (3D only: the DXFs keep the Ø2.7 holes), and the bezel inserts' relief holes shortened so they don't break through the lid.
 
 ### Steel deck and bezel notes
-- **Thickness: 1.5 mm (16 ga).** The deck's top stays flush with the wall tops whatever the thickness; a thinner sheet only raises its underside. Don't go below 1.5 mm: a fully flush M2.5 countersink is about 1.4 mm deep (Ø5.5 at the surface), which already leaves almost no land.
+- **Thickness: 1.5 mm (16 ga).** The deck's top stays flush with the wall tops whatever the thickness; a thinner sheet only raises its underside. Don't go below 1.5 mm: the screw length and the bezel's 1.49 mm gap to the deck are worked out for it.
 - **Insulation (it's conductive):** Kapton on the deck's underside over the battery board and the CM4 carrier. On the bezel's back, a strip along the panel's FPC edge, over the two driver chips on the glass ledge and the FPC fold.
 - **Finish:** raw mild steel rusts, especially outdoors. Clear-coat or oil it to keep the raw look, or cut it from stainless instead (430 if the closing magnets go ahead, since 304 isn't magnetic).
 - Weight: about 0.4 kg for the deck and 0.2 kg for the bezel (rough, from the outlines).
 
 ### FR4 alternative (not the plan)
-The same countersunk screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 default). Skip the Kapton and the finish. FR4 in a sheet this size was the hard part to source.
+The same screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 default). Skip the Kapton and the finish. FR4 in a sheet this size was the hard part to source.
 
 ### Tools
 | tool | for | notes |
 |---|---|---|
-| 90° zero-flute countersink (McMaster 2739A37) | the steel deck and bezel | must be **90°** to match metric flat heads (82° is imperial, 100° is aircraft). Zero-flute chatters much less in thin sheet than 3-flute |
-| Drill press with depth stop | the same | a hand drill won't give even depths |
-| Cutting oil | the same | |
-| Deburring tool | back side of the countersunk holes, laser edges | |
+| Deburring tool | laser edges and holes | |
 | Soldering iron with heat-set insert tips (M2, M2.5) | inserts | ~200–220 °C in PLA, hotter for PETG/ASA |
 | T6 and T8 Torx drivers | assembly | Torx bits fit the Torx Plus M2 heads |
 
 ## Assembly notes
 
-### Countersinking the steel deck and bezel
-Do this after laser cutting, before any finish or Kapton. All the holes are M2.5 (Ø2.7): 15 in the deck (11 supports, 4 CM4) and 5 in the bezel. Leave the keyboard plate's holes plain.
-1. Laser-cut a test coupon from the same sheet with a few Ø2.7 holes.
-2. Put the zero-flute countersink in the drill press. Run it slow (a few hundred rpm) with cutting oil. Clamp the work down; don't hold it by hand. The laser holes guide the cutter.
-3. On the coupon, set the depth stop until an M2.5 × 5 flat head sits where you want it. The head is Ø4.7 with a thin straight rim, so fully flush takes about Ø5.5 and 1.4 mm deep, nearly through the sheet. Stopping at Ø4.7 (1.0 mm deep) keeps a stronger edge and leaves the head up to 0.4 mm proud.
-4. Cut all the holes at that setting. Check each with a screw as you go.
-5. Deburr the back side of each hole.
-6. Then apply the finish (clear coat or oil), then the Kapton.
-
-Don't dimple instead. Dimple dies are for thin sheet (about 1 mm or less), most are 100°, and at 1.5 mm steel they need a press. The cone would also stick out under the deck into the supports.
+### Steel deck and bezel holes
+The Ø2.7 screw holes (11 in the deck, 5 in the bezel) stay plain, as the laser cuts them. Deburr both sides, then apply the finish (clear coat or oil), then the Kapton.
 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).

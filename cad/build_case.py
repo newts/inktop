@@ -75,7 +75,7 @@ PARAMS = dict(
     db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=1.0,   # taped to the floor (1 mm VHB), no bosses
     plug_hole_d=11.0,
     bezel_t=1.5,         # steel (FR4 alternative: 1.6)
-    bezel_screw='M2.5',  # same M2.5 x 5 flat head as the deck
+    bezel_screw='M2.5',  # same screw as the deck: plain holes, the head sits on the steel
     panel_gap=0.6, fpc_bend=4.0, bezel_win_margin=1.0,
     modos_cutouts=False,       # lid openings for the Modos USB-C, buttons and LEDs: closed while the board looks for a new place (HANDOFF.md)
     modos_gap_below=2.5, usb_cut=(12.0, 7.0), btn_cut_margin=2.5,
@@ -133,7 +133,7 @@ PARAMS = dict(
     plat_fit=0.15,             # play around the PCB at the hooks and the inner-edge stops
     plat_wall=1.6, plat_stop=2.5,   # platform walls; stop thickness behind the inner edge
     plat_hook_t=1.4, plat_hook_lip=0.8,   # hook arm thickness, lip over the PCB
-    side_screw_in=5.1,         # side-wall deck screws: in from the wall (1.75 mm of steel outside the countersink, was 3.6 / 0.5)
+    side_screw_in=5.1,         # side-wall deck screws: in from the wall (was 3.6)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
     # ---- light pipe for the battery board's level LEDs: slot in the deck, printed holder that snaps into it, laser-cut acrylic comb.
     # LEDs measured from the user's photo (docs/scans/battery_board_leds.webp), scaled on the board's mounting holes: about +-0.5 mm.
@@ -1044,7 +1044,6 @@ def run(export=True, check=True, **over):
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
-    deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts']])   # drill press, not in the DXF
     L['n_deck_screws'] = len(L['deck_posts'])
     deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
     if P['lp']:
@@ -1104,8 +1103,7 @@ def run(export=True, check=True, **over):
     bez = Part.makeBox(br[2] - br[0], br[3] - br[1], bw1 - bw0, V(br[0], br[1], bw0))
     w_ = L['window']
     bez = bez.cut(Part.makeBox(w_[2] - w_[0], w_[3] - w_[1], 10, V(w_[0], w_[1], bw0 - 5)))
-    bez = bez.cut([Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']] +
-                  [csk(P, u_, v_, bw0, +1) for u_, v_ in L['bezel_screws']])       # countersunk on the outside (facing the keys)
+    bez = bez.cut([Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']])       # plain holes: the heads sit on the steel
     bezel_local = bez
     bezel = feat('lid_bezel', T.shape(bez), (0.15, 0.30, 0.15), 0, lid)
     step('lid done', fit=True)

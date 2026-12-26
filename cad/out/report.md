@@ -68,7 +68,7 @@ Components up, port edge (+X) toward the right wall, 40-pin header at the back. 
 | wall opening | flange length + 2 × 0.5, down to 19.8 below the deck top |
 | adapter (measured, 55.8 × 22.95) | components up, PCB top 15.0 below the deck (min 11.3 for the cutouts), port edge 0.15 inside the flange; no mounting holes: clips into a platform on the case floor; the flange's port cutouts are open at the bottom and slide down over the ports |
 
-Flat pattern: `deck_plate.dxf` (cut outline on layer 0, bend centre line on `BEND_DOWN_90_R1.5`, tangents on `BEND_TANGENTS`). Formed: `deck_plate.step`.
+Flat pattern: `deck_plate.dxf` (cuts only, no bend lines). Bend down 90°, inside radius 1.5, centre line **17.9 mm in from the flange's outer edge** on the flat sheet. Formed: `deck_plate.step`.
 
 ### FFC runs (carrier -> adapter)
 

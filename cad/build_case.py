@@ -1134,7 +1134,7 @@ def run(export=True, check=True, **over):
             pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); pr.exportStl(os.path.join(OUT, 'lightpipe_holder.stl'))
             write_outline_dxf(lightpipe_comb_outline(L), os.path.join(OUT, 'lightpipe_comb.dxf'))
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
-        write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'), bend_lines)   # flat pattern + bend lines
+        write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'))   # flat pattern, cuts only (bend position: report.md)
         try:
             import Import
             Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
@@ -1345,7 +1345,7 @@ def cm4_report(L):
             '| wall opening | flange length + 2 × %.1f, down to %.1f below the deck top |' % (P['slot_clear'], Q['flange_h'] + P['slot_clear']),
             '| adapter (measured, %.1f × %.2f) | components up, PCB top %.1f below the deck (min %.1f for the cutouts), port edge %.2f inside the flange; no mounting holes: clips into a platform on the case floor; the flange\'s port cutouts are open at the bottom and slide down over the ports |'
             % (ad['w'], ad['d'], Q['ad_drop'], Q['ad_drop_min'], P['ad_edge_gap']),
-            '', 'Flat pattern: `deck_plate.dxf` (cut outline on layer 0, bend centre line on `BEND_DOWN_90_R%.1f`, tangents on `BEND_TANGENTS`). Formed: `deck_plate.step`.' % Q['r'],
+            '', 'Flat pattern: `deck_plate.dxf` (cuts only, no bend lines). Bend down 90°, inside radius %.1f, centre line **%.1f mm in from the flange\'s outer edge** on the flat sheet. Formed: `deck_plate.step`.' % (Q['r'], Q['BA'] / 2 + Q['w_bt'] - Q['w_fb']),
             '', '### FFC runs (carrier -> adapter)', '', '| cable | connector mouth to mouth | sideways offset | shortest cable (+ 2 x %.0f inserted) |' % P['ffc_insert'], '|---|---|---|---|']
     for n, f in Q['ffc'].items():
         out.append('| %s | %.1f | %+.1f | %.1f |' % (n, f['run'], f['side'], f['need']))

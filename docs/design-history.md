@@ -1,5 +1,15 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4j: light pipe, version 2 (branch `battery-light-pipe`, 2026-12-27)
+
+From the user's fit test of version 1: it sat right over the LEDs, but everything was slightly loose and the clips gripped too little.
+
+- **Fit:** play 0.15 -> 0.10 a side (0.2 -> 0.1 across the sheet), and the comb's laser files are drawn 0.08 larger all round for a 0.16 mm kerf. The kerf is a typical value, not measured.
+- **Flange all round:** 25 x 10, 1.5 past the 22 x 7 slot on every side, still 0.8 high. The holder needs print supports under its side now.
+- **Hooks 0.7 -> 1.3, clips 0.6 -> 1.2.** They bend further going in, so the beams are thinner (0.80-0.85) and the block is 9.3 deep instead of 10, which shares the length between arm and clip. A part on the battery board limits the depth, so they can't simply be made longer.
+- **Feet 2.5 -> 3.3 wide** below the links (0.8 between them): about 0.4 more room each way along the row. The tops keep their 2.5 mm windows.
+- The deck slot didn't change.
+
 # Round 4i: plain holes in the steel (branch `battery-light-pipe`, 2026-12-26)
 
 - **No countersinks in the deck and bezel**: the user changed screws. The holes are plain Ø2.7 in the 3D model too; the laser DXFs always were, so they didn't change. The keyboard plate's floor screws keep their cones (printed plastic).

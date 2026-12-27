@@ -88,12 +88,13 @@ The kit's 60 mm cables (contacts on opposite sides) are the right type. Slack lo
 - `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2, to the daughterboard.
 - `KEEPOUT_usb_glider`: same pads, back to the deck edge toward the hinge (the lid cabling is still on hold).
 
-## Battery light pipe (LED position from a photo, about +-0.5 mm)
+## Battery light pipe (LED position from a photo; the first comb fitted over the real LEDs)
 
 - LEDs: 4, 4.1 apart, row centred at board x 66.5, y 104.5, running front to back at the front right corner of the board.
 - Deck slot 22.0 x 7.0, corners R0.5, centred at u 110.2, v -74.4.
-- Comb: `lightpipe_comb.dxf`, 3.0 mm clear acrylic, 17.7 x 23.2; feet 1.5 above the battery PCB.
-- Holder: `lightpipe_holder.stl`, already lying the way it prints.
+- Comb: `lightpipe_comb.dxf`, 3.0 mm clear acrylic, 18.5 x 23.2; feet 1.5 above the battery PCB, 3.3 wide with 0.8 between them.
+- The comb's DXF and SVG are drawn 0.08 larger all round, for a 0.16 mm laser kerf. Cut on the line.
+- Holder: `lightpipe_holder.stl`, already lying the way it prints. The flange needs support under that side.
 
 ## Width room (mm that could come out, per constraint)
 

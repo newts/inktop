@@ -16,6 +16,7 @@ An e-ink laptop. The README has the file layout; `docs/design-history.md` has th
 - Units are mm. Case frame: +X right, +Y back (toward the hinge), +Z up. The case shells are the user's own (`cad/source/`), scaled uniformly by 1.17.
 - Keep the clash check and the lid sweep clean after every change (`cad/check_parallel.py`), and report what changed in `cad/out/report.md`.
 - Hardware: as few screw and heat-set insert types as possible (inserts are the costly part). M2.5 is the standard here; the user has plenty of M3 at work too.
+- Every DXF must carry its units (mm, 1:1): write them only with `write_dxf` in `cad/laser2d.py`.
 - Deck and bezel are laser-cut steel. Fit tests are printed in PLA and cut from card first.
 - Don't edit the files in `releases/`; they record what was actually made.
 - Work on a branch, and commit with clear messages.

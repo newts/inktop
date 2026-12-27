@@ -13,6 +13,8 @@ import re
 import struct
 import zipfile
 
+from laser2d import write_dxf
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
 PLATE = [('lightpipe_holder', 2)]      # part, copies
@@ -74,7 +76,7 @@ def write_coupon(path, w=45.0, h=25.0):
     line((x0 + r, y0), (x1 - r, y0)); line((x1, y0 + r), (x1, y1 - r)); line((x1 - r, y1), (x0 + r, y1)); line((x0, y1 - r), (x0, y0 + r))
     for cx, cy, a in ((x1 - r, y0 + r, 270), (x1 - r, y1 - r, 0), (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
         e.append('0\nARC\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n50\n%d\n51\n%d\n' % (cx, cy, r, a, (a + 90) % 360))
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(e) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, e)
 
 
 if __name__ == '__main__':

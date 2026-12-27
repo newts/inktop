@@ -35,6 +35,7 @@ OUT = os.path.join(HERE, 'out')
 DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
 import parts as IL
+from laser2d import write_dxf, write_svg
 importlib.reload(IL)
 PARTS = IL.PARTS
 
@@ -691,7 +692,7 @@ def write_outline_dxf(pts, path):
     ox, oy = min(p[0] for p in pts), min(p[1] for p in pts)
     ents = ['0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a[0] - ox, a[1] - oy, b[0] - ox, b[1] - oy)
             for a, b in zip(pts, pts[1:] + pts[:1])]
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, ents)
 
 
 def ray(shape, p0, p1):
@@ -1131,6 +1132,7 @@ def run(export=True, check=True, **over):
             bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
             pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); pr.exportStl(os.path.join(OUT, 'lightpipe_holder.stl'))
             write_outline_dxf(lightpipe_comb_outline(L), os.path.join(OUT, 'lightpipe_comb.dxf'))
+            write_svg(os.path.join(OUT, 'lightpipe_comb.svg'), lightpipe_comb_outline(L))
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
         write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'))   # flat pattern, cuts only (bend position: report.md)
         try:
@@ -1291,7 +1293,7 @@ def write_face_dxf(shape_local, w, path, extra=()):
     for lay, u0_, v0_, u1_, v1_ in extra:
         ents.append('0\nLINE\n8\n%s\n62\n1\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n'
                     % (lay, u0_ - ox, v0_ - oy, u1_ - ox, v1_ - oy))
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, ents)
 
 
 def write_bezel_dxf(L, path):
@@ -1307,7 +1309,7 @@ def write_bezel_dxf(L, path):
     rect(*br); rect(*w)
     for (u, v) in L['bezel_screws']:
         ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (u - ox, v - oy, L['P']['relief_m25'] / 2))
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, ents)
 
 
 def cm4_report(L):

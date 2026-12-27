@@ -10,6 +10,7 @@ An e-ink laptop. The README has the file layout; `docs/design-history.md` has th
 - Live in the GUI: the user runs `cad/claude_bridge.FCMacro` once per FreeCAD session. After that, any script dropped into `cad/bridge/in/` runs in their open FreeCAD, so they watch each build. Use the bridge when they have FreeCAD open.
 - Board STEPs are cached as BREP in `cad/.brep_cache/`; delete an entry to force a re-read.
 - `cad/out/` is build output, kept in git: commit it with the CAD change that made it, once the full check passes. Delete files for parts that no longer exist. The exception is `inktop_assembly.step` (about 90 MB, git-ignored): any build makes it again. `cad/inktop_cm4.FCStd` is rewritten by each build.
+- Colours: `cad/color_model.py` adds them at the end of a build, in a second, windowless FreeCAD (a headless one can't save colours). The part colours are the ones given to `feat()`; the boards take their own STEPs' face colours, cached in `cad/.brep_cache/`. A new board needs a line in its `SOURCE`.
 - `tools/step_bbox.py` reads part bounding boxes from a STEP without FreeCAD.
 
 ## Conventions

@@ -4,6 +4,7 @@
 
 - **No countersinks in the deck and bezel**: the user changed screws. The holes are plain Ø2.7 in the 3D model too; the laser DXFs always were, so they didn't change. The keyboard plate's floor screws keep their cones (printed plastic).
 - **Head height:** the heads now sit on the steel, and the closed bezel is 1.49 mm above the deck. The heads must be lower than that. No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The heads aren't modelled: the new screw's size isn't recorded yet.
+- **Colours** (2026-12-27): the saved model and the assembly STEP have part colours, and the boards their own STEPs' colours. Shapes are unchanged. The keep-out and key cap envelope helpers start hidden.
 
 # Round 4h: light pipe for the battery LEDs (branch `battery-light-pipe`, 2026-12-25)
 

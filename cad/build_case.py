@@ -19,7 +19,7 @@ new parts need (keyboard/detour keep-outs, the lid's rear ledge, the bezel
 pocket, the plug hole, Modos USB/buttons/LEDs).  The hinge scales with the
 rest (stop angle unchanged, ~111 deg); pin bores are re-drilled at 3.05.
 """
-import os, sys, math, time, importlib
+import os, sys, json, math, time, importlib
 
 import FreeCAD as App
 import Part
@@ -34,6 +34,7 @@ OUT = os.path.join(HERE, 'out')
 # this branch builds 'inktop_cm4' so a build never overwrites it (round 3 is in git history: 12a8ad9:cad/inktop_pi4_round3.FCStd)
 DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
+import color_model
 import parts as IL
 from laser2d import write_dxf, write_svg
 importlib.reload(IL)
@@ -827,11 +828,15 @@ def run(export=True, check=True, **over):
     if G:
         G.ActiveDocument = G.getDocument(DOC_NAME)
 
+    colors = {}
+
     def feat(name, shape, color=None, transp=0, grp=None, place=None):
         o = doc.addObject('Part::Feature', name)
         o.Shape = shape
         if place is not None:
             o.Placement = place
+        if color:
+            colors[name] = (color, transp)
         if G and color:
             o.ViewObject.ShapeColor = color
             o.ViewObject.Transparency = transp
@@ -1135,12 +1140,24 @@ def run(export=True, check=True, **over):
             write_svg(os.path.join(OUT, 'lightpipe_comb.svg'), lightpipe_comb_outline(L))
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
         write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'))   # flat pattern, cuts only (bend position: report.md)
+        fcstd, asm = os.path.join(HERE, DOC_NAME + '.FCStd'), os.path.join(OUT, 'inktop_assembly.step')
+        doc.Meta = dict(doc.Meta, colors=json.dumps(colors))
         try:
+            if G:
+                color_model.prepare(); color_model.apply(doc)
+                import ImportGui
+                ImportGui.export([bottom, lid], asm)
+                doc.saveAs(fcstd)
+            else:                       # colours need the GUI: a windowless FreeCAD adds them to the saved file
+                doc.saveAs(fcstd)
+                for n in color_model.run(fcstd, asm):
+                    step('colours: ' + n)
+        except Exception as e:          # grey, but complete
+            step('COLOURS FAILED, the model is saved without them: %s' % e)
             import Import
-            Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
-        except Exception as e:
-            App.Console.PrintWarning('assembly export failed: %s\n' % e)
-        doc.saveAs(os.path.join(HERE, DOC_NAME + '.FCStd'))
+            Import.export([bottom, lid], asm)
+            if G:
+                doc.saveAs(fcstd)
         write_report(L)
         step('exported to %s' % OUT)
     step('build took %.0f s' % (time.time() - t0), fit=True)

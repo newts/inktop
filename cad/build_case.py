@@ -150,6 +150,7 @@ PARAMS = dict(
     lp_kerf=0.16,              # laser kerf in the acrylic: the comb's DXF and SVG are drawn half of this larger all round
     lp_slot=(22.0, 7.0, 0.5),  # deck slot: along the row, across, corner radius
     lp_flange=0.8, lp_flange_over=1.5,   # holder's flange on top of the deck (the bezel closes 1.49 above it); how far it covers past the slot
+    lp_dome=0.35,              # the teeth's rounded tops: how far their middle stands above the flange
     lp_hook=1.3, lp_clip=1.2,  # how far the hooks reach out (under the deck) and the clips in (under the comb's ears)
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
@@ -643,13 +644,15 @@ def lp_prism(L, pts, t):
 
 
 def lightpipe_comb_outline(L):
-    """acrylic comb as one closed outline (a, w): teeth up to the holder's top face, wider below the links, feet cut parallel
+    """acrylic comb as one closed outline (a, w): teeth up to the holder's top face with a rounded end above it, wider below the links, feet cut parallel
     to the battery PCB, thin links between the teeth (little light crosses over), an ear on each end"""
     P, Q = L['P'], L['lp']; h, hf = P['lp_tooth'] / 2, P['lp_foot'] / 2; top = P['lp_flange']
     zl = -LP_BLOCK; link = 2.0; ew, eh = LP_EAR; ch = 1.0
     T_ = Q['teeth']; up, dn = [], []
+    s = P['lp_dome']; R = (h * h + s * s) / (2 * s); b = math.asin(h / R); n = 12      # an arc through both corners, as short lines
+    arc = [(R * math.sin(b * (2 * k / n - 1)), top + s - R * (1 - math.cos(b * (2 * k / n - 1)))) for k in range(n + 1)]
     for i, a in enumerate(T_):
-        up += [(a - h, zl), (a - h, top), (a + h, top), (a + h, zl)]
+        up += [(a - h, zl)] + [(a + x, w) for x, w in arc] + [(a + h, zl)]
         dn += [(a - hf, zl - eh)] if i == 0 else [(a - h, zl - link), (a - hf, zl - link - 2.0)]
         dn += [(a - hf, Q['foot'](a - hf)), (a + hf, Q['foot'](a + hf))]
         dn += [(a + hf, zl - eh)] if i == len(T_) - 1 else [(a + hf, zl - link - 2.0), (a + h, zl - link)]

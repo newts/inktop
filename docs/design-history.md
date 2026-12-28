@@ -9,6 +9,7 @@ From the user's fit test of version 1: it sat right over the LEDs, but everythin
 - **Hooks 0.7 -> 1.3, clips 0.6 -> 1.2.** They bend further going in, so the beams are thinner (0.80-0.85) and the block is 9.3 deep instead of 10, which shares the length between arm and clip. A part on the battery board limits the depth, so they can't simply be made longer.
 - **Feet 2.5 -> 3.3 wide** below the links (0.8 between them): about 0.4 more room each way along the row. The tops keep their 2.5 mm windows.
 - The deck slot didn't change.
+- **Rounded tops** (`lp_dome`, asked for afterwards): each pipe's top is an arc from the flange's face to 0.35 above it in the middle, 1.15 above the deck. With the lid closed the screen is over it, 2.13 away (the bezel frame is well to the side). The curve runs along the LED row only: the laser cuts it in the sheet's profile. Only the comb changed, not the holder.
 
 # Round 4i: plain holes in the steel (branch `battery-light-pipe`, 2026-12-26)
 

@@ -717,6 +717,16 @@ def lightpipe_slot(L):
     return b.makeFillet(r, [e for e in b.Edges if abs(e.Vertexes[0].Point.z - e.Vertexes[-1].Point.z) > 5])
 
 
+def write_bottom_halves(shape, out):
+    """case_bottom cut across the middle of its width, as two extra STEPs for a printer too small for the whole part"""
+    b = shape.BoundBox; xm = (b.XMin + b.XMax) / 2
+    for n, x0, x1 in (('left', b.XMin - 5, xm), ('right', xm, b.XMax + 5)):
+        h = shape.common(box(x0, b.YMin - 5, b.ZMin - 5, x1, b.YMax + 5, b.ZMax + 5))
+        if len(h.Solids) != 1 or not h.isValid():
+            raise RuntimeError('case_bottom_%s: %d solids, valid %s' % (n, len(h.Solids), h.isValid()))
+        h.Solids[0].exportStep(os.path.join(out, 'case_bottom_%s.step' % n))
+
+
 def write_outline_dxf(pts, path):
     """R12 DXF of one closed outline, in mm, moved to the origin"""
     ox, oy = min(p[0] for p in pts), min(p[1] for p in pts)
@@ -1153,6 +1163,7 @@ def run(export=True, check=True, **over):
         for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel')):
             o.Shape.exportStep(os.path.join(OUT, n + '.step'))
             o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
+        write_bottom_halves(case_bottom.Shape, OUT)
         write_bezel_dxf(L, os.path.join(OUT, 'bezel.dxf'))
         if P['host'] == 'cm4':      # platform on a scrap of floor, and the flange strip, for a printed fit test
             Q = L['cm4']

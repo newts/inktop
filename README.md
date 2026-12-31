@@ -13,6 +13,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `cad/check_case.py` | clash check and lid-opening sweep (`run()` calls it) |
 | `cad/make_fab.py` | after a build: `cad/out/bambu_lightpipe_holder.3mf` (two holders on one plate) and `lightpipe_slot_coupon.dxf` (laser it from scrap of the deck's sheet to try the snap) |
 | `cad/bottom_diagram.py` | `cad/out/bottom_hardware.pdf`: every screw, insert and hex standoff in the case bottom, with positions; written by each build |
+| `cad/stl_binary.py` | writes the STLs as binary, about a fifth of the size of FreeCAD's text ones |
 | `cad/parts.py` | board and part dimensions (`PARTS`) |
 | `cad/inktop_cm4.FCStd` | round 4 assembly, rewritten by each build on this branch (`host='cm4'`) |
 | `cad/claude_bridge.FCMacro` | run once per FreeCAD session so builds dropped into `cad/bridge/in/` run live in the GUI |

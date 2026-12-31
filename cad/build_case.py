@@ -38,6 +38,7 @@ import bottom_diagram
 import color_model
 import parts as IL
 from laser2d import write_dxf, write_svg
+from stl_binary import write_stl
 importlib.reload(IL)
 PARTS = IL.PARTS
 
@@ -1295,7 +1296,7 @@ def run(export=True, check=True, **over):
         os.makedirs(OUT, exist_ok=True)
         for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel')):
             o.Shape.exportStep(os.path.join(OUT, n + '.step'))
-            o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
+            write_stl(o.Shape, os.path.join(OUT, n + '.stl'))
         for n, g, t in (('back_panel_hex', True, P['bp_t']), ('back_panel_mesh', False, 0.5)):     # the mesh is drawn 0.5 thick
             back_panel_shape(L, g, t).exportStep(os.path.join(OUT, n + '.step'))
             write_back_panel_dxf(L, os.path.join(OUT, n + '.dxf'), g)
@@ -1308,11 +1309,11 @@ def run(export=True, check=True, **over):
             hp = L['platform'].fuse(box(pb.XMin - 2, pb.YMin - 2, floor - 1.5, pb.XMax + 0.5, pb.YMax + 2, floor)).removeSplitter()
             strip = deck_l.common(box(Q['u_ao'] - 24.0, Q['tab_v'][0], -60, 400, Q['tab_v'][1], 10))
             for shp, n in ((hp, 'adapter_platform_testfit'), (strip, 'flange_testfit')):
-                shp.exportStep(os.path.join(OUT, n + '.step')); shp.exportStl(os.path.join(OUT, n + '.stl'))
+                shp.exportStep(os.path.join(OUT, n + '.step')); write_stl(shp, os.path.join(OUT, n + '.stl'))
         if P['lp']:
             pr = lp_h.copy(); pr.rotate(V(0, 0, 0), V(0, 1, 0), 90)     # lying on its long side, as printed
             bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
-            pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); pr.exportStl(os.path.join(OUT, 'lightpipe_holder.stl'))
+            pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); write_stl(pr, os.path.join(OUT, 'lightpipe_holder.stl'))
             comb = grow_outline(lightpipe_comb_outline(L), P['lp_kerf'] / 2)
             write_outline_dxf(comb, os.path.join(OUT, 'lightpipe_comb.dxf'))
             write_svg(os.path.join(OUT, 'lightpipe_comb.svg'), comb)

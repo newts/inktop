@@ -1,5 +1,11 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4k: back panels and hardware diagram (branch `battery-light-pipe`, 2026-12-30)
+
+- **Two flat back panels** for the window in the back wall, on its three existing screws: a plain outline for mesh, and steel with a hexagon grille. Hexagons point up like the ones on the case floor; 7 mm across the flats and 1.6 mm apart gives three rows inside the window. The case didn't change. The steel one is in the model and the clash check.
+- **The tabs set the depth:** they are 0.7 mm inside the back face, the pocket around the window 2.4 mm. A flat sheet touches only the tabs, not the pocket's floor.
+- **`bottom_hardware.pdf`** is written by every build from the model's own numbers.
+
 # Round 4j: light pipe, version 2 (branch `battery-light-pipe`, 2026-12-27)
 
 From the user's fit test of version 1: it sat right over the LEDs, but everything was slightly loose and the clips gripped too little.

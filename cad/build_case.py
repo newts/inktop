@@ -19,7 +19,7 @@ new parts need (keyboard/detour keep-outs, the lid's rear ledge, the bezel
 pocket, the plug hole, Modos USB/buttons/LEDs).  The hinge scales with the
 rest (stop angle unchanged, ~111 deg); pin bores are re-drilled at 3.05.
 """
-import os, sys, json, math, time, importlib
+import os, sys, json, math, time, importlib, subprocess
 
 import FreeCAD as App
 import Part
@@ -34,6 +34,7 @@ OUT = os.path.join(HERE, 'out')
 # this branch builds 'inktop_cm4' so a build never overwrites it (round 3 is in git history: 12a8ad9:cad/inktop_pi4_round3.FCStd)
 DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
+import bottom_diagram
 import color_model
 import parts as IL
 from laser2d import write_dxf, write_svg
@@ -62,6 +63,9 @@ M = dict(
     ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),
     ledge_front=(6.0, 21.8, -173.3, -157.5, -6.49),
     width=250.0,
+    # window in the back wall, x and z: the pocket around it, the window, the screws and the round tabs under their heads
+    back_panel=dict(rect=(145.0, 5.95, 241.0, 29.95), win=(146.45, 7.4, 239.55, 28.5),
+                    screws=((143.8, 11.0), (193.0, 31.2), (242.2, 24.9)), tab_r=3.0, tab_y=-0.6),
 )
 
 PARAMS = dict(
@@ -152,6 +156,10 @@ PARAMS = dict(
     lp_flange=0.8, lp_flange_over=1.5,   # holder's flange on top of the deck (the bezel closes 1.49 above it); how far it covers past the slot
     lp_dome=0.35,              # the teeth's rounded tops: how far their middle stands above the flange
     lp_hook=1.3, lp_clip=1.2,  # how far the hooks reach out (under the deck) and the clips in (under the comb's ears)
+    # ---- back panel over the window in the back wall: a flat sheet on the three screw tabs (0.7 inside the back face)
+    bp_t=1.5, bp_fit=0.25,     # steel sheet (the deck's), play to the pocket's edge
+    bp_hole=2.7,               # screw holes; the case's own are 2.34 (2.22 across), plastic, no inserts
+    bp_hex=(7.0, 1.6),         # grille: hexagon across the flats, steel left between two
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
 
@@ -717,14 +725,85 @@ def lightpipe_slot(L):
     return b.makeFillet(r, [e for e in b.Edges if abs(e.Vertexes[0].Point.z - e.Vertexes[-1].Point.z) > 5])
 
 
-def write_bottom_halves(shape, out):
-    """case_bottom cut across the middle of its width, as two extra STEPs for a printer too small for the whole part"""
-    b = shape.BoundBox; xm = (b.XMin + b.XMax) / 2
+def write_bottom_halves(out):
+    """case_bottom cut across the middle of its width, as two extra STEPs for a printer too small for the whole part.
+    Run it through fresh_bottom_halves(): at the end of a full build the same cut gives an invalid right half (cause unknown)"""
+    shape = Part.read(os.path.join(out, 'case_bottom.step')); b = shape.BoundBox; xm = (b.XMin + b.XMax) / 2
     for n, x0, x1 in (('left', b.XMin - 5, xm), ('right', xm, b.XMax + 5)):
         h = shape.common(box(x0, b.YMin - 5, b.ZMin - 5, x1, b.YMax + 5, b.ZMax + 5))
         if len(h.Solids) != 1 or not h.isValid():
             raise RuntimeError('case_bottom_%s: %d solids, valid %s' % (n, len(h.Solids), h.isValid()))
         h.Solids[0].exportStep(os.path.join(out, 'case_bottom_%s.step' % n))
+
+
+def fresh_bottom_halves():
+    """write_bottom_halves in a FreeCAD of its own"""
+    code = "import sys; sys.path.insert(0, %r); import build_case as W; W.write_bottom_halves(W.OUT); print('HALVES ' + 'OK')" % HERE
+    p = subprocess.run([os.path.join(App.getHomePath(), 'bin', 'freecadcmd'), '-c', code], timeout=300, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if b'HALVES OK' not in p.stdout:
+        raise RuntimeError('case bottom halves: ' + p.stdout.decode(errors='replace')[-500:])
+
+
+def back_panel(L):
+    """flat panel over the window in the back wall, drawn as seen from behind the case (h = -x, z): the outline with its three
+    screw tabs, the screw holes and the hexagons of the steel grille, all as ('L', p, q) and ('A', centre, r, a0, a1) loops"""
+    P, B, s, X = L['P'], M['back_panel'], L['s'], L['fx']; f = P['bp_fit']
+    x0, z0, x1, z1 = B['rect']; l, b, r_, t = -X(x1 * s) + f, z0 * s + f, -X(x0 * s) - f, z1 * s - f
+    R = B['tab_r'] * s * L['squeeze_f'] - f             # the width squeeze made two of the round recesses a little narrower
+    (cr, ct, cl) = [(-X(x * s), z * s) for x, z in B['screws']]       # right, top, left as seen from behind
+    kr, kt, kl = (math.sqrt(R * R - d * d) for d in (cr[0] - r_, ct[1] - t, l - cl[0]))
+    ar, at, al = math.atan2(kr, r_ - cr[0]), math.atan2(ct[1] - t, kt), math.atan2(kl, l - cl[0])
+    out = [('L', (l, b), (r_, b)), ('L', (r_, b), (r_, cr[1] - kr)), ('A', cr, R, -ar, ar), ('L', (r_, cr[1] + kr), (r_, t)),
+           ('L', (r_, t), (ct[0] + kt, t)), ('A', ct, R, -at, math.pi + at), ('L', (ct[0] - kt, t), (l, t)),
+           ('L', (l, t), (l, cl[1] + kl)), ('A', cl, R, al, 2 * math.pi - al), ('L', (l, cl[1] - kl), (l, b))]
+    x0, z0, x1, z1 = B['win']; w0, w1 = -X(x1 * s), -X(x0 * s); v0, v1 = z0 * s, z1 * s
+    af, web = P['bp_hex']; p = af + web; rh = af / math.sqrt(3); dv = p * math.sqrt(3) / 2
+    rows = int((v1 - v0 - 2 * rh) // dv) + 1; n = int((w1 - w0 - af) // p) + 1
+    hexes = []
+    for j in range(rows):
+        k = n - (j % 2)                                 # every other row one shorter: symmetric
+        for i in range(k):
+            c = ((w0 + w1) / 2 + (i - (k - 1) / 2) * p, (v0 + v1) / 2 + (j - (rows - 1) / 2) * dv)
+            q = [(c[0] + rh * math.cos(math.radians(60 * m + 30)), c[1] + rh * math.sin(math.radians(60 * m + 30))) for m in range(6)]
+            hexes.append([('L', a, e) for a, e in zip(q, q[1:] + q[:1])])
+    return dict(outline=out, screws=[cr, ct, cl], hexes=hexes)
+
+
+def back_panel_shape(L, grille, t):
+    """the panel in the case, its inner face on the screw tabs"""
+    B = back_panel(L); y = M['back_panel']['tab_y'] * L['s']; q = lambda p: V(-p[0], y, p[1])
+
+    def wire(loop):
+        es = []
+        for e in loop:
+            if e[0] == 'L':
+                es.append(Part.makeLine(q(e[1]), q(e[2])))
+            else:
+                _, c, r_, a0, a1 = e
+                es.append(Part.Arc(*[q((c[0] + r_ * math.cos(a), c[1] + r_ * math.sin(a))) for a in (a0, (a0 + a1) / 2, a1)]).toShape())
+        return Part.Wire(es)
+    sh = Part.Face(wire(B['outline'])).extrude(V(0, t, 0))
+    cut = [Part.makeCylinder(L['P']['bp_hole'] / 2, t + 2, V(-c[0], y - 1, c[1]), V(0, 1, 0)) for c in B['screws']]
+    if grille:
+        cut += [Part.Face(wire(h)).extrude(V(0, t + 2, 0)).translated(V(0, -1, 0)) for h in B['hexes']]
+    sh = sh.cut(cut)
+    return sh.Solids[0] if len(sh.Solids) == 1 else sh
+
+
+def write_back_panel_dxf(L, path, grille):
+    B = back_panel(L); loops = [B['outline']] + (B['hexes'] if grille else [])
+    pts = [p for e in B['outline'] for p in (e[1:] if e[0] == 'L' else [(e[1][0] + e[2] * math.cos(a), e[1][1] + e[2] * math.sin(a))
+                                            for a in [e[3] + (e[4] - e[3]) * i / 180 for i in range(181)]])]
+    ox, oy = min(p[0] for p in pts), min(p[1] for p in pts); ents = []
+    for e in (e for loop in loops for e in loop):
+        if e[0] == 'L':
+            ents.append('0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (e[1][0] - ox, e[1][1] - oy, e[2][0] - ox, e[2][1] - oy))
+        else:
+            ents.append('0\nARC\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n50\n%.4f\n51\n%.4f\n'
+                        % (e[1][0] - ox, e[1][1] - oy, e[2], math.degrees(e[3]) % 360, math.degrees(e[4]) % 360))
+    for c in B['screws']:
+        ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (c[0] - ox, c[1] - oy, L['P']['bp_hole'] / 2))
+    write_dxf(path, ents)
 
 
 def write_outline_dxf(pts, path):
@@ -1050,6 +1129,7 @@ def run(export=True, check=True, **over):
     nb = redrill_pins(nb, s, P['keep_pin_d']).removeSplitter()
     doc.removeObject(ref_b.Name)
     case_bottom = feat('case_bottom', nb, (0.25, 0.25, 0.27), 0, bottom)
+    feat('back_panel', back_panel_shape(L, True, P['bp_t']), (0.55, 0.57, 0.6), 0, bottom)
     step('base done')
 
     # ---------------- lower deck (flat sheet in T), shaped to the inner walls at its height
@@ -1163,7 +1243,11 @@ def run(export=True, check=True, **over):
         for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel')):
             o.Shape.exportStep(os.path.join(OUT, n + '.step'))
             o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
-        write_bottom_halves(case_bottom.Shape, OUT)
+        for n, g, t in (('back_panel_hex', True, P['bp_t']), ('back_panel_mesh', False, 0.5)):     # the mesh is drawn 0.5 thick
+            back_panel_shape(L, g, t).exportStep(os.path.join(OUT, n + '.step'))
+            write_back_panel_dxf(L, os.path.join(OUT, n + '.dxf'), g)
+        bottom_diagram.write(L, case_bottom.Shape, {o.Name: o.Shape.BoundBox for o in doc.Objects if o.isDerivedFrom('Part::Feature')},
+                             os.path.join(OUT, 'bottom_hardware.pdf'))
         write_bezel_dxf(L, os.path.join(OUT, 'bezel.dxf'))
         if P['host'] == 'cm4':      # platform on a scrap of floor, and the flange strip, for a printed fit test
             Q = L['cm4']
@@ -1200,6 +1284,7 @@ def run(export=True, check=True, **over):
             if G:
                 doc.saveAs(fcstd)
         write_report(L)
+        fresh_bottom_halves()
         step('exported to %s' % OUT)
     step('build took %.0f s' % (time.time() - t0), fit=True)
     if check:

@@ -12,6 +12,7 @@ An e-ink laptop: 10.3" e-ink panel (Modos board) in the lid, with a plate-mounte
 | `cad/build_case.py` | builds everything: parameters at the top, `run()` builds, exports and checks |
 | `cad/check_case.py` | clash check and lid-opening sweep (`run()` calls it) |
 | `cad/make_fab.py` | after a build: `cad/out/bambu_lightpipe_holder.3mf` (two holders on one plate) and `lightpipe_slot_coupon.dxf` (laser it from scrap of the deck's sheet to try the snap) |
+| `cad/bottom_diagram.py` | `cad/out/bottom_hardware.pdf`: every screw, insert and hex standoff in the case bottom, with positions; written by each build |
 | `cad/parts.py` | board and part dimensions (`PARTS`) |
 | `cad/inktop_cm4.FCStd` | round 4 assembly, rewritten by each build on this branch (`host='cm4'`) |
 | `cad/claude_bridge.FCMacro` | run once per FreeCAD session so builds dropped into `cad/bridge/in/` run live in the GUI |
@@ -87,6 +88,13 @@ Done on 2026-12-16: steel at 1.5 mm, bezel on M2.5, 6 / 12 mm keyboard standoffs
 - **Insulation (it's conductive):** Kapton on the deck's underside over the battery board and the CM4 carrier. On the bezel's back, a strip along the panel's FPC edge, over the two driver chips on the glass ledge and the FPC fold.
 - **Finish:** raw mild steel rusts, especially outdoors. Clear-coat or oil it to keep the raw look, or cut it from stainless instead (430 if the closing magnets go ahead, since 304 isn't magnetic).
 - Weight: about 0.4 kg for the deck and 0.2 kg for the bezel (rough, from the outlines).
+
+### Back panel
+Two panels for the window in the back wall, both with the case's own three screw positions (Ø2.7 holes):
+- `cad/out/back_panel_mesh.dxf`: the outline and holes, to cut mesh.
+- `cad/out/back_panel_hex.dxf`: the same outline in steel, with a grille of 35 hexagons (7 mm across the flats, 1.6 mm between them).
+
+A flat panel rests on the three screw tabs, which are 0.7 mm inside the back face: 1.5 mm steel stands 0.8 mm proud, 0.7 mm sheet is flush. The DXFs are drawn as seen from behind the case.
 
 ### FR4 alternative (not the plan)
 The same screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 default). Skip the Kapton and the finish. FR4 in a sheet this size was the hard part to source.

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """laser2d.py -- the one place that writes laser files. Every DXF says it is in mm, 1:1 (plain Python, no FreeCAD)."""
+import math
 import re
 
 
@@ -15,6 +16,11 @@ def write_dxf(path, ents):
         elif t[0] == 'CIRCLE':
             r = float(g['40'])
             xs += [float(g['10']) - r, float(g['10']) + r]; ys += [float(g['20']) - r, float(g['20']) + r]
+        elif t[0] == 'ARC':
+            r, a0, a1 = float(g['40']), float(g['50']), float(g['51'])
+            a1 += 360 * (a1 <= a0)
+            for a in [a0, a1] + [90 * k for k in range(9) if a0 < 90 * k < a1]:
+                xs.append(float(g['10']) + r * math.cos(math.radians(a))); ys.append(float(g['20']) + r * math.sin(math.radians(a)))
     w, h = max(xs), max(ys)
     head = ('999\nUnits: millimetres, scale 1:1, overall size %.2f x %.2f mm\n' % (w, h) +
             '0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n'

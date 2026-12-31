@@ -38,14 +38,14 @@ Or in the FreeCAD GUI with the bridge macro running. Board STEPs are cached as B
 
 The rules: as few types as possible, Torx drive, and one length per thread size.
 
-**Changed 2026-12-26:** the deck and bezel have plain Ø2.7 holes, no countersinks; their screws (16) sit on top of the steel. The closed lid leaves 1.49 mm between deck and bezel, so **those heads must be lower than that** (a standard M2.5 pan head, about 2 mm, is too tall). No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The part number of the new screws isn't recorded yet; the table below is the original order.
+**Changed 2026-12-26:** the deck and bezel have plain Ø2.7 holes, no countersinks; their screws (14) sit on top of the steel. The closed lid leaves 1.49 mm between deck and bezel, so **those heads must be lower than that** (a standard M2.5 pan head, about 2 mm, is too tall). No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The part number of the new screws isn't recorded yet; the table below is the original order.
 
 ### What was ordered
 | McMaster | part | qty ordered | used | where |
 |---|---|---|---|---|
-| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 24 | deck supports 11, bezel 5, battery board 4, CM4 carrier 4 |
+| 94180A321 | M2.5 tapered brass heat-set insert, 3.4 mm installed length | 1 pack of 100 | 21 | deck supports 9, bezel 5, battery board 3, CM4 carrier 4 |
 | 94180A307 | M2 tapered brass heat-set insert, 2.9 mm installed length | 1 pack of 100 | 7 | Detour 4, Modos 3 |
-| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 32 | deck supports 11, bezel 5, battery board 4, keyboard plate 8 (top 4, bottom 4), CM4 carrier 4 |
+| 92703A157 | M2.5 × 5 Torx flat head, 90°, 18-8 stainless (T8) | 1 pack of 100 | 29 | deck supports 9, bezel 5, battery board 3, keyboard plate 8 (top 4, bottom 4), CM4 carrier 4 |
 | 92703A145 | M2 × 6 Torx Plus flat head, 90°, 18-8 stainless (T6 / IP6) | 1 pack of 100 | 7 | Detour 4, Modos 3 |
 | 95947A001 | M2.5 F-F hex standoff, 4.5 mm hex, 6 mm, aluminium | 3 | 2 | keyboard plate, front pair |
 | 95947A005 | M2.5 F-F hex standoff, 4.5 mm hex, 10 mm, aluminium | 5 | 0 | spare: the CM4 carrier now stands on printed posts |
@@ -54,7 +54,7 @@ The rules: as few types as possible, Torx drive, and one length per thread size.
 
 Already on hand: **M3 × 40** screws for the two hinge pins (they go in the Ø3.05 bores; use a nut or threadlocker to keep them in), and some M2.5 × 5 DIN 965 A2 (Phillips) countersunk as backup.
 
-Not bought: Kapton tape, VHB tape, rubber feet. The daughterboard has no mounts now; it gets taped in wherever it fits.
+Not bought: Kapton tape, VHB tape, rubber feet. There is no keyboard daughterboard: it was only a placeholder, and it's out of the model.
 
 ### Stack-ups (why these lengths work)
 - **Deck and bezel (1.5 mm steel):** an M2.5 screw with 5 mm under the head leaves 3.5 mm of thread below the sheet, which goes into the 3.4 mm insert and on into the 4 mm relief hole under it.
@@ -109,7 +109,7 @@ The same screws work in 1.6 mm FR4 (`deck_t` / `bezel_t` at the 1.6 default). Sk
 ## Assembly notes
 
 ### Steel deck and bezel holes
-The Ø2.7 screw holes (11 in the deck, 5 in the bezel) stay plain, as the laser cuts them. Deburr both sides, then apply the finish (clear coat or oil), then the Kapton.
+The Ø2.7 screw holes (9 in the deck, 5 in the bezel) stay plain, as the laser cuts them. Deburr both sides, then apply the finish (clear coat or oil), then the Kapton.
 
 ## Status
 - Round 3 fit test: everything fitted as measured (2026-12-01).

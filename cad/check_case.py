@@ -20,7 +20,7 @@ EXPECTED = {   # boards seated on their bosses touch by design
     frozenset(('cm4_m2', 'cm4_carrier_dwg')),
     # cable keep-outs start/end at the parts they connect
     frozenset(('KEEPOUT_5v', 'battery_board')), frozenset(('KEEPOUT_5v', 'cm4_carrier_dwg')), frozenset(('KEEPOUT_5v', 'cm4_carrier')),
-    frozenset(('KEEPOUT_usb_kb', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'PLACEHOLDER_kb_daughterboard')),
+    frozenset(('KEEPOUT_usb_kb', 'cm4_carrier')),
     frozenset(('KEEPOUT_usb_glider', 'cm4_carrier')), frozenset(('KEEPOUT_usb_kb', 'KEEPOUT_usb_glider')),
 }
 DROP = (2, 5, 8, 11, 14, 17, 20, 25, 30, 40)   # mm above its seat, along the deck's normal
@@ -32,7 +32,7 @@ SWEEP = (0, 20, 45, 70, 90, 100, 111, 120, 130, 150)
 
 
 NAMES = ['case_bottom', 'keyboard_syndrome', 'detour_extension', 'battery_board', 'PLACEHOLDER_raspberry_pi',
-         'PLACEHOLDER_kb_daughterboard', 'ENVELOPE_planned_caps', 'deck_plate', 'lightpipe_holder', 'lightpipe_comb', 'back_panel', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
+         'ENVELOPE_planned_caps', 'deck_plate', 'lightpipe_holder', 'lightpipe_comb', 'back_panel', 'hw_plate_standoffs', 'case_top', 'lid_bezel', 'eink_panel_ED103TC2', 'modos_mb_r1p3',
          'modos_mega_adapter',
          # host='cm4'
          'cm4_carrier', 'cm4_carrier_dwg', 'cm4_module', 'cm4_heatsink', 'cm4_m2', 'gap_pad', 'hdmi_adapter',

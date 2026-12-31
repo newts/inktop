@@ -1,5 +1,18 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4l: changes from the printed bottom (branch `battery-light-pipe`, 2026-12-31)
+
+The user's list after printing the case bottom.
+
+- **Battery board:** the post by the barrel jack (19 mm in from the corner) is gone. A plain support, 4 x 10 mm and part of both walls, carries the board's back left corner instead (`batt_corner`). It stays clear of the jack's solder pins. Three screws hold the board now.
+- **Old features removed** (`old_features`): the recess of an old port inside the right wall, with its round hole; two small blades on the floor in front of it; and both side ledges, with the old screw hole in each.
+- **Deck screws 11 -> 9:** the middle one of the three on each side is gone, from the case and from the steel. **A deck cut before this has two holes too many and one in the wrong place.**
+- **Deck supports stand on the floor:** the two on each side and the front corners are solid columns now. The one over the battery board can't be, because the board is under it. It has a 45 deg wedge to the wall below it, which prints without support.
+- **Post right of the battery board** 10 mm further right (`batt_post_right`).
+- **No keyboard daughterboard:** the placeholder never stood for a real part. How the keyboard's USB gets from the carrier to the keyboard is open.
+- **USB HDMI Adapter's hooks:** lips 0.8 -> 1.2 mm over the board, arms 10 -> 12 mm long.
+- **Detour board:** 12 plain posts under it, 8 along the front edge (it had nothing there) and 4 between the screws at the back (`detour_props`). They stop 0.1 mm below the board, so the four screws still set its height.
+
 # Round 4k: back panels and hardware diagram (branch `battery-light-pipe`, 2026-12-30)
 
 - **Two flat back panels** for the window in the back wall, on its three existing screws: a plain outline for mesh, and steel with a hexagon grille. Hexagons point up like the ones on the case floor; 7 mm across the flats and 1.6 mm apart gives three rows inside the window. The case didn't change. The steel one is in the model and the clash check.

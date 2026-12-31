@@ -60,8 +60,11 @@ M = dict(
     lid_pocket=(5.4, 244.6, -173.8),  # existing pocket in the lid bottom: x0, x1, y front
     hinge_axis=(-7.0, 40.0), pin_r=1.525,
     # your support ledges (left side; mirrored): x0, x1, y0, y1, top w   (scale 1)
-    ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),
+    ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),     # removed: the deck supports there stand on the floor
     ledge_front=(6.0, 21.8, -173.3, -157.5, -6.49),
+    ledge_side_cut=(4.0, 13.2, -143.6, -93.2, 11.8, 20.8),   # box around the side ledges, with your screw hole: x0, x1, y0, y1, z0, z1
+    # old features on the right wall (scale 1; x from the outside face): the recess for a port and its round hole, two small blades
+    old_recess=(1.36, 4.0, -80.45, -48.85, 12.1, 21.35), old_hole=(-54.1, 19.0, 2.8), old_blades=(4.0, 10.8, -98.25, -94.75, 9.0, 3.0),
     width=250.0,
     # window in the back wall, x and z: the pocket around it, the window, the screws and the round tabs under their heads
     back_panel=dict(rect=(145.0, 5.95, 241.0, 29.95), win=(146.45, 7.4, 239.55, 28.5),
@@ -78,7 +81,8 @@ PARAMS = dict(
     detour_to_batt=2.0,
     batt_side_gap=1.0, batt_back_gap=0.5, batt_under=9.0, shelf_clear=0.3,
     pi_w=85.0, pi_d=56.0, pi_pcb_t=1.4, pi_top=17.5, pi_standoff=3.0, pi_side_gap=2.5, pi_back_gap=2.5,
-    db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=1.0,   # taped to the floor (1 mm VHB), no bosses
+    batt_corner=(4.0, 10.0),   # plain support under the battery board's back left corner (no hole there): along the back edge, along the side
+    batt_no_post=(0,),         # board holes that get no post: the one by the barrel jack
     plug_hole_d=11.0,
     bezel_t=1.5,         # steel (FR4 alternative: 1.6)
     bezel_screw='M2.5',  # same screw as the deck: plain holes, the head sits on the steel
@@ -97,6 +101,11 @@ PARAMS = dict(
     deck_clear=0.3,      # deck edge -> inner walls
     deck_key_margin=0.8, # deck openings around keycaps
     deck_post_od=7.0,
+    batt_post_right=18.14,     # the post right of the battery board: how far from the board
+    cable_5v_up=7.5,           # the 5 V cable's keep-out: its bottom, above the floor
+    detour_props=((-96.0, -13.0), (-61.0, -13.0), (-6.0, -13.0), (29.0, -13.0), (48.1, -13.0), (67.2, -13.0), (86.3, -13.0), (102.5, -13.0),
+                  (-66.0, 8.9), (10.0, 8.9), (67.2, 8.9), (102.5, 8.9)),   # plain posts under the detour PCB (board x, y): front edge, back edge
+    detour_prop_od=4.0, detour_prop_gap=0.1,
     batt_post_fwd=2.0,         # the post right of the battery board, this much further forward: clear of its 5 V plug (KEEPOUT_5v)
     kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
     kb_standoffs=(6, 12),      # keyboard plate standoffs: front row, back row (McMaster 95947A001 / A007)
@@ -138,7 +147,8 @@ PARAMS = dict(
                                #   on the case floor (adapter_platform).  12 put the placeholder into the right wall; min. is in the report.
     plat_fit=0.15,             # play around the PCB at the hooks and the inner-edge stops
     plat_wall=1.6, plat_stop=2.5,   # platform walls; stop thickness behind the inner edge
-    plat_hook_t=1.4, plat_hook_lip=0.8,   # hook arm thickness, lip over the PCB
+    plat_hook_t=1.4, plat_hook_lip=1.2,   # hook arm thickness, lip over the PCB (0.8 was a bit small in the print)
+    plat_hook_x=(-23.0, -11.0),           # the arms, from the port edge
     side_screw_in=5.1,         # side-wall deck screws: in from the wall (was 3.6)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
     # ---- light pipe for the battery board's level LEDs: slot in the deck, printed holder that snaps into it, laser-cut acrylic comb.
@@ -263,19 +273,14 @@ def compute(meas=None, **over):
     by_, bzz = bt['barrel_axis']
     L['plug'] = dict(x=bx0 + by_, z=bz + bzz)
 
-    # ---- Pi placeholder (back-right) + daughterboard between
+    # ---- Pi placeholder (back-right)
     px0 = xr - P['pi_side_gap'] - P['pi_w']
     py0 = yb - P['pi_back_gap'] - P['pi_d']
     pz = floor + P['pi_standoff']
     L['pi_box'] = (px0, py0, pz, px0 + P['pi_w'], py0 + P['pi_d'], pz + P['pi_top'])
     L['pi_holes'] = [(px0 + 3.5, py0 + 3.5), (px0 + 61.5, py0 + 3.5), (px0 + 3.5, py0 + 52.5), (px0 + 61.5, py0 + 52.5)]
-    if P['host'] == 'cm4':          # carrier under the deck at the right wall; daughterboard left of its USB-C plug
+    if P['host'] == 'cm4':          # carrier under the deck at the right wall
         cm4_layout(L, P, T)
-        mid_x = L['cm4']['usbc_left'] - P['usbc_plug_ko'] - P['db_w'] / 2
-    else:
-        mid_x = (L['batt_right'] + px0) / 2
-    dbz = floor + P['db_standoff']
-    L['db_box'] = (mid_x - P['db_w'] / 2, yb - 2 - P['db_l'], dbz, mid_x + P['db_w'] / 2, yb - 2, dbz + P['db_h'])
 
     # ---- lid: bezel flush with the lid bottom, panel on it, FPC edge toward the hinge
     bzt = P['bezel_t']
@@ -331,7 +336,9 @@ def compute(meas=None, **over):
     # base bosses: flat ones (global x,y) and tilted ones (local u,v)
     bosses = []
     hdr = bt['boxes']['header_2x9']
-    for (hx, hy) in bt['holes']:
+    for i_, (hx, hy) in enumerate(bt['holes']):
+        if i_ in P['batt_no_post']:
+            continue
         x, y = bx0 + hy, batt_back - hx
         b = dict(kind='batt', x=x, y=y, z1=bz, od=6.0, thread='M2.5')
         if hdr[1] - 0.5 < hy < hdr[4] + 0.5 and hx < hdr[0] < hx + 3.0:
@@ -340,6 +347,9 @@ def compute(meas=None, **over):
     for (x, y) in (L['pi_holes'] if P['host'] == 'pi4' else ()):
         bosses.append(dict(kind='pi', x=x, y=y, z1=pz, od=6.0, thread='M2.5'))
     L['bosses'] = bosses
+    bcx, bcy = P['batt_corner']        # (x0, y0, x1, y1), grown into both walls
+    L['batt_corner'] = (xl - 0.5, batt_back - bcy, bx0 + bcx, yb + 0.5)
+    L['detour_props'] = [(cx + x, v_dc + y) for x, y in P['detour_props']]
     L['tilt_bosses'] = [dict(kind='detour', u=u_, v=v_, w1=w_dt, od=5.0, thread='M2') for u_, v_ in L['detour_holes']]
 
     # ---- keyboard PLATE mount: printed boss + stock F-F standoff at every plate hole,
@@ -368,6 +378,7 @@ def compute(meas=None, **over):
         mounts.append(dict(i=i, u=u_, v=v_, h=h, L=Lst, w_top=w_top, populated=pop, w_exit=w_exit, w_head=w_head,
                            engage=P['fh_len'] - (w_top - w_head), land=w_top - w_head - P['fh_k'], boss=h - Lst))
     L['plate_mounts'] = mounts
+    L['tilt_bosses'] += [dict(kind='prop', u=u_, v=v_, w1=w_dt - P['detour_prop_gap'], od=P['detour_prop_od'], thread=None) for u_, v_ in L['detour_props']]
     for m in mounts:
         L['tilt_bosses'].append(dict(kind='kbplate', u=m['u'], v=m['v'], w1=m['w_top'], od=P['plate_boss_od'],
                                      thread=None, bottom_screw=True, w_head=m['w_head'], seat=m['boss'] < 0))
@@ -390,32 +401,27 @@ def compute(meas=None, **over):
     dpu_l = (xl + cx - 105.1) / 2; dpu_r = 2 * cx - dpu_l
     posts = []
     yb_row = yb - 30.0
-    posts.append(((L['batt_right'] + L['db_box'][0]) / 2, T.v_at(yb_row - (P['batt_post_fwd'] if P['host'] == 'cm4' else 0.0), dt_w0)))
+    posts.append((L['batt_right'] + P['batt_post_right'], T.v_at(yb_row - (P['batt_post_fwd'] if P['host'] == 'cm4' else 0.0), dt_w0)))
     if P['host'] == 'cm4':           # the carrier takes the Pi's post spot: a post in front of it instead
         posts.append(L['cm4']['post'])
-        L['db_post_room'] = L['db_box'][0] - L['batt_right']
     else:
-        posts.append(((L['db_box'][3] + px0) / 2, T.v_at(yb_row, dt_w0)))
+        posts.append((px0 - 8.0, T.v_at(yb_row, dt_w0)))
     L['deck_posts'] = posts
     L['tilt_bosses'] += [dict(kind='deck', u=u_, v=v_, w1=dt_w0, od=P['deck_post_od'], thread='M2.5') for u_, v_ in posts]
     if P['host'] == 'cm4':           # the carrier's own posts: it is screwed down into them before the deck goes on
         L['tilt_bosses'] += [dict(kind='cm4', u=u_, v=v_, w1=L['cm4']['w_post'], od=P['cm4_post_od'], thread='M2.5',
                                   foot=(P['cm4_foot_od'], P['cm4_foot_drop'])) for u_, v_ in L['cm4']['holes']]
-    # ribs/blocks on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent)
+    # columns on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent); w0 None = they stand on the floor
     ribs = []
     ls, lf = M['ledge_side'], M['ledge_front']
-    for (lx0, lx1, ly0, ly1, lw), vs in ((ls, (0.25, 0.75)), (lf, (0.5,))):
-        wb = lw * s - 0.3
-        for fr in vs:
-            yc = (ly0 + (ly1 - ly0) * fr) * s
-            vc = T.v_at(yc, wb)
-            hi = P['front_screw_in'] if len(vs) == 1 else None
-            ribs.append(dict(u=xl, sg=+1, v=vc, w0=wb, ext=X(lx1 * s) - xl, hole_in=hi))
-            ribs.append(dict(u=xr, sg=-1, v=vc, w0=wb, ext=xr - X((M['width'] - lx1) * s), hole_in=hi))
-    for sg, xw in ((+1, xl), (-1, xr)):      # columns on the walls beside the detour (from the floor)
+    for (lx0, lx1, ly0, ly1, lw), fr, hi in ((ls, 0.25, None), (lf, 0.5, P['front_screw_in'])):
+        vc = T.v_at((ly0 + (ly1 - ly0) * fr) * s, lw * s - 0.3)
+        ribs.append(dict(u=xl, sg=+1, v=vc, w0=None, ext=X(lx1 * s) - xl, hole_in=hi, corner=hi is not None))
+        ribs.append(dict(u=xr, sg=-1, v=vc, w0=None, ext=xr - X((M['width'] - lx1) * s), hole_in=hi, corner=hi is not None))
+    for sg, xw in ((+1, xl), (-1, xr)):      # beside the detour
         ribs.append(dict(u=xw, sg=sg, v=v_dc, w0=None, ext=min(10.0, (cx - 105.1 - xl) - 3.0)))
-    for sg, xw in ((+1, xl), (-1, xr)):      # tabs over the battery / Pi near the back
-        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=P['side_screw_in'] + 3.5))
+    for sg, xw in ((+1, xl), (-1, xr)):      # over the battery / Pi near the back: the board is under it, so a 45 deg gusset instead
+        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=P['side_screw_in'] + 3.5, gusset=sg > 0))
     if P['host'] == 'cm4':           # the flange's wall opening replaces the right-wall supports along it
         tv0, tv1 = L['cm4']['tab_v']
         ribs = [r_ for r_ in ribs if not (r_['sg'] < 0 and tv0 - 6 < r_['v'] < tv1 + 6)]
@@ -572,7 +578,7 @@ def adapter_platform(L):
     for a_, b_ in ((y0, 2.0), (16.3, 19.3), (37.0, y1)):
         sol.append(box(xi - P['plat_stop'], a_, deep, xi, b_, 2.0))
     # hook arms: free-standing from the floor, a lip over each short end of the PCB (no parts there on the scan)
-    ha, hx0, hx1, lip = P['plat_hook_t'], -22.0, -12.0, P['plat_hook_lip']
+    ha, (hx0, hx1), lip = P['plat_hook_t'], P['plat_hook_x'], P['plat_hook_lip']
     for sg, ye in ((-1, -f), (+1, W_ + f)):
         arm = box(hx0, min(ye, ye + sg * ha), deep, hx1, max(ye, ye + sg * ha), 1.9)
         pts = [(ye, 0.1), (ye - sg * lip, 0.1), (ye - sg * lip, 0.5), (ye, 1.9), (ye, 0.1)]
@@ -837,6 +843,48 @@ def cylx(r, x0, x1, y, z):
     return Part.makeCylinder(r, x1 - x0, V(x0, y, z), V(1, 0, 0))
 
 
+def old_features(L):
+    """features of your case that this build has no use for: (solids to cut, solids to fill)"""
+    s, X, W_ = L['s'], L['fx'], M['width']
+    x0, x1, y0, y1, z0, z1 = M['ledge_side_cut']
+    b = lambda xa, xb: box(X(xa * s), y0 * s, z0 * s, X(xb * s), y1 * s, z1 * s)
+    cut = [b(x0, x1), b(W_ - x1, W_ - x0)]
+    x0, x1, y0, y1, zt, ch = M['old_blades']                 # they stand on the wall's 45 deg foot: put that back
+    xw, fl = X((W_ - x0) * s), L['floor']
+    cut.append(box(X((W_ - x1) * s), y0 * s, fl, xw, y1 * s, zt * s + 0.5))
+    pts = [V(xw - ch * s, y0 * s, fl), V(xw, y0 * s, fl), V(xw, y0 * s, fl + ch * s)]
+    fill = [Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, (y1 - y0) * s, 0))]
+    x0, x1, y0, y1, z0, z1 = M['old_recess']                 # flush with the wall's inside; the hole up to the outside engraving
+    fill.append(box(X((W_ - x1) * s), y0 * s, z0 * s, X((W_ - x0) * s), y1 * s, z1 * s))
+    y, z, r = M['old_hole']
+    fill.append(cylx(r * s, X((W_ - x0) * s) - 0.5, L['width'] - 0.25, y * s, z * s))
+    return cut, fill
+
+
+def corner_outside(base, sg, L):
+    """everything outside the bevelled front corner of the case (1.5 mm inside its outer face), for the column that stands in it"""
+    best = None
+    for f in base.Faces:
+        if isinstance(f.Surface, Part.Plane) and f.BoundBox.YMax < -150 * L['s'] and (f.CenterOfMass.x < L['cx']) == (sg > 0):
+            n = f.normalAt(0, 0)
+            if n.z < -0.3 and n.x * sg < -0.3 and n.y < -0.3 and (best is None or f.Area > best[0].Area):
+                best = (f, n)
+    f, n = best
+    return Part.makeBox(200, 200, 60, V(-100, -100, 0)).transformed(App.Placement(f.CenterOfMass - n * 1.5, App.Rotation(V(0, 0, 1), n)).toMatrix())
+
+
+def rear_gusset(L):
+    """45 deg wedge from the left wall up to your rear ledge, above the battery board and in front of its barrel jack"""
+    T, xl, s = L['T'], L['xl'], L['s']
+    x1 = L['fx'](12.0 * s) - 0.2                              # the ledge's inner edge; its front corner is cut off at 45 deg
+    zu = lambda y: M['zp0'] * s + M['k'] * y - 8.0            # just inside the ledge's sloping underside
+    faces = []
+    for y, x in ((-45.8, x1 - 5.8), (-40.0, x1), (-21.0, x1)):
+        p = [V(xl - 0.5, y, zu(y)), V(x, y, zu(y)), V(xl, y, zu(y) - (x - xl)), V(xl - 0.5, y, zu(y) - (x - xl))]
+        faces.append(Part.makePolygon(p + p[:1]))
+    return Part.makeLoft(faces, True, True)
+
+
 def insert_of(P, thread):
     return P['insert_m25'] if thread == 'M2.5' else P['insert_m2']
 
@@ -893,15 +941,15 @@ def width_room(base, top, L0):
     room = {}
     room['lid: panel + bezel screws'] = ((M['lid_wall'][1] - M['lid_wall'][0]) * s
                                          - (PARTS['panel']['long'] + 2 * P['panel_gap'] + 2 * 8.0))
-    if P['host'] == 'cm4':   # battery, post, daughterboard, USB-C plug, carrier, FFC gap, adapter (partly in the wall)
+    if P['host'] == 'cm4':   # battery, post, USB-C plug, carrier, FFC gap, adapter (partly in the wall)
         C = PARTS['cm4']; ad = PARTS['hdmi_ad']
         in_wall = (L0['width'] - L0['xr']) - P['flange_inset'] - P['deck_t'] - P['ad_edge_gap']
-        room['back row: battery, daughterboard, CM4 carrier + adapter'] = (L0['xr'] - L0['xl']) - (
-            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + P['usbc_plug_ko']
+        room['back row: battery, post, CM4 carrier + adapter'] = (L0['xr'] - L0['xl']) - (
+            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['usbc_plug_ko']
             + (C['boxes']['pcb'][3] - C['dwg_boxes']['usb_c'][0]) + P['ffc_gap'] + ad['d'] - in_wall)
     else:
-        room['back row: battery, daughterboard, Pi + deck posts'] = (L0['xr'] - L0['xl']) - (
-            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + 10 + P['pi_w'] + P['pi_side_gap'])
+        room['back row: battery, Pi + deck posts'] = (L0['xr'] - L0['xl']) - (
+            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['pi_w'] + P['pi_side_gap'])
 
     def side_margin(u_half, v, w):
         out = []
@@ -1024,7 +1072,6 @@ def run(export=True, check=True, **over):
     if P['host'] == 'pi4':
         feat('PLACEHOLDER_raspberry_pi', box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
             box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5])), (0.2, 0.6, 0.2), 60, bottom)
-    feat('PLACEHOLDER_kb_daughterboard', box(*L['db_box']), (0.1, 0.75, 0.8), 40, bottom)
     if P['host'] == 'cm4':
         step('placing the CM4 carrier and the USB HDMI Adapter')
         cm4_build(L, P, T, feat, bottom)
@@ -1097,18 +1144,23 @@ def run(export=True, check=True, **over):
         cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(b['u'], b['v'], b['w1'] - dep))),
                  T.shape(Part.makeCylinder(rel / 2, dep + P['relief_depth'], V(b['u'], b['v'], b['w1'] - dep - P['relief_depth'])))]
     dw0 = L['deck']['w'][0]
-    for r_ in L['deck_ribs']:      # deck supports on the walls: on your ledges, beside the detour, over battery/Pi
+    for r_ in L['deck_ribs']:      # deck supports on the walls
         u0 = r_['u'] - r_['sg'] * 1.0; u1 = r_['u'] + r_['sg'] * r_['ext']
         w0 = r_['w0'] if r_['w0'] is not None else dw0 - 80
         blk = T.shape(Part.makeBox(abs(u1 - u0), 10.0, dw0 - w0, V(min(u0, u1), r_['v'] - 5.0, w0)))
         if r_['w0'] is None:
-            blk = blk.common(floor_clip)
+            blk = blk.common(box(-50, -400, 2.0, 500, 50, 200))     # not down to 0.6: it would come out of the bevel under the wall
+            if r_.get('corner'):
+                blk = blk.cut(corner_outside(base, r_['sg'], L))
         solids.append(blk)
         uc = r_['u'] + r_['sg'] * (r_.get('hole_in') or P['side_screw_in'])
         dia, dep = insert_of(P, 'M2.5')
         cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(uc, r_['v'], dw0 - dep))),
                  T.shape(Part.makeCylinder(P['relief_m25'] / 2, dep + P['relief_depth'], V(uc, r_['v'], dw0 - dep - P['relief_depth'])))]
         L['deck_posts'] = L['deck_posts'] + [(uc, r_['v'])]
+        if r_.get('gusset'):
+            solids.append(rear_gusset(L))
+    solids.append(box(L['batt_corner'][0], L['batt_corner'][1], 0.6, L['batt_corner'][2], L['batt_corner'][3], L['batt']['t'][2]))
     if P['host'] == 'cm4':   # opening in the right wall that the deck flange drops into
         Q = L['cm4']; tv0, tv1 = Q['tab_v']; sc = P['slot_clear']
         u_s = L['xr'] - 1.0
@@ -1119,7 +1171,8 @@ def run(export=True, check=True, **over):
         cuts.append(T.shape(Part.makeBox(u_s + 0.5 - u_l, tv1 - tv0 + 2 * sc, 20 - (Q['w_fb'] - sc), V(u_l, tv0 - sc, Q['w_fb'] - sc))))
     pl = L['plug']
     cuts.append(Part.makeCylinder(P['plug_hole_d'] / 2, 12 * s, V(pl['x'], L['yb'] - 2, pl['z']), V(0, 1, 0)))
-    nb = base.cut(ko).fuse(solids).cut(cuts)
+    old_cut, old_fill = old_features(L)
+    nb = base.cut(ko + old_cut).fuse(solids + old_fill).cut(cuts)
     if P['host'] == 'cm4':   # the adapter's platform, after the wall/ledge cuts (it stands under them)
         Q = L['cm4']
         pf = adapter_platform(L); pf.transformShape(T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])).toMatrix())
@@ -1361,31 +1414,29 @@ def cm4_build(L, P, T, feat, grp):
 
 def cm4_keepouts(L, P, T):
     """cable routes kept free (no cable modelling): 5 V battery -> carrier USB-C, internal USB pigtails from the
-    desoldered USB-A pads (bottom side) to the keyboard daughterboard and toward the hinge (Glider, lid cabling on hold)"""
+    desoldered USB-A pads (bottom side) down for the keyboard and toward the hinge (Glider, lid cabling on hold)"""
     Q = L['cm4']; C = PARTS['cm4']; bt = PARTS['batt']['boxes']
     u0, v0, wp = Q['t']; pb = wp - C['pcb_t']
     out = {}
-    # 5 V: from the battery board's USB-A 1 (its +X end, under the PCB) up over the daughterboard to the USB-C plug
+    # 5 V: from the battery board's USB-A 1 (its +X end, under the PCB) up and across to the USB-C plug
     bb = L['yb'] - L['P']['batt_back_gap']
     y0, y1 = bb - bt['usb_a_1'][3] - 1.0, bb - bt['usb_a_1'][0] + 1.0
     bz = L['batt']['t'][2]
-    dbx1, dbz1 = L['db_box'][3], L['db_box'][5]
+    z5 = L['floor'] + L['P']['cable_5v_up']
     xr0 = Q['usbc_left'] - P['usbc_plug_ko']
     ub = C['dwg_boxes']['usb_c']
     pv0, pv1 = v0 + ub[1] - 2.0, v0 + ub[4] + 2.0
     plug_z = T.g(xr0, (pv0 + pv1) / 2, wp + ub[5] + 2.0).z
     py0 = min(T.g(0, pv0, wp).y, y0); py1 = max(T.g(0, pv1, wp).y, y0 + 8.0)   # stays in front of the hinge shelf
     out['KEEPOUT_5v'] = Part.makeCompound([
-        box(L['batt_right'], y0, bz + bt['usb_a_1'][2], L['batt_right'] + 10.0, y1, dbz1 + 6.5),     # up-angle plug / pigtail
-        box(L['batt_right'], y0, dbz1 + 0.5, xr0 + 8.0, y1, dbz1 + 6.5),                            # over the daughterboard
-        box(xr0, py0, dbz1 + 0.5, xr0 + 8.0, py1, plug_z),                                           # riser to the plug
+        box(L['batt_right'], y0, bz + bt['usb_a_1'][2], L['batt_right'] + 10.0, y1, z5 + 6.0),     # up-angle plug / pigtail
+        box(L['batt_right'], y0, z5, xr0 + 8.0, y1, z5 + 6.0),                            # across, clear of the floor
+        box(xr0, py0, z5, xr0 + 8.0, py1, plug_z),                                           # riser to the plug
         T.shape(Part.makeBox(P['usbc_plug_ko'], pv1 - pv0, ub[5] + 4.0, V(xr0, pv0, wp - 2.0)))])   # right-angle USB-C plug
     # USB pigtails: wires leave the bottom side between the M.2 socket and H2, below the M.2 envelope
     ux0, ux1 = u0 - 9.5, u0 - 1.0
     w_low = pb - (P['m2_h'] + 1.0)
-    out['KEEPOUT_usb_kb'] = Part.makeCompound([
-        T.shape(Part.makeBox(ux1 - ux0, 15.0, pb - (w_low - 5.0), V(ux0, v0 + 20.0, w_low - 5.0))),
-        T.shape(Part.makeBox(ux1 - (dbx1 - 8.0), 8.0, 5.0, V(dbx1 - 8.0, v0 + 22.0, w_low - 5.0)))])
+    out['KEEPOUT_usb_kb'] = T.shape(Part.makeBox(ux1 - ux0, 15.0, pb - (w_low - 5.0), V(ux0, v0 + 20.0, w_low - 5.0)))
     for n, f in Q['ffc'].items():
         out['KEEPOUT_ffc_' + ('hdmi' if 'HDMI' in n else 'usb')] = T.shape(ffc_keepout(P, f))
     out['KEEPOUT_usb_glider'] = T.shape(Part.makeBox(ux1 - ux0, Q['v_back'] - (v0 + 35.0), 6.0, V(ux0, v0 + 35.0, pb - 6.0)))
@@ -1476,8 +1527,7 @@ def cm4_report(L):
             '- Bottom side: deepest part is the M.2 socket (6.7 below the PCB%s); lowest point z %.1f, floor %.2f: **%.1f mm** free below.'
             % (', SSD %s in the check' % P['cm4_m2'] if P['cm4_m2'] else ', no SSD', L.get('cm4_low_z', float('nan')), L['floor'],
                L.get('cm4_low_z', float('nan')) - L['floor']),
-            '- Daughterboard moved to x %.1f..%.1f, leaving %.1f for a right-angle USB-C plug; %.1f between the battery and it for the deck post.'
-            % (L['db_box'][0], L['db_box'][3], P['usbc_plug_ko'], L['db_post_room']),
+            '- %.1f mm kept free left of the carrier for a right-angle USB-C plug.' % P['usbc_plug_ko'],
             '- The Pi\'s deck post moved in front of the carrier (%.1f mm between the carrier and the detour).' % Q['post_room'],
             '', '### Right-side deck flange (one 90° bend down) and the USB HDMI Adapter', '',
             '| item | value |', '|---|---|',
@@ -1498,8 +1548,8 @@ def cm4_report(L):
                    % (n, f['length'], P['ffc_r'], f['r2'], L['deck']['w'][0] - f['low']))
     out += [
             '', '### Cable keep-outs (in the clash check)', '',
-            '- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) over the daughterboard to a right-angle USB-C plug.',
-            '- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2, to the daughterboard.',
+            '- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) to a right-angle USB-C plug.',
+            '- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2; from there to the keyboard is still open.',
             '- `KEEPOUT_usb_glider`: same pads, back to the deck edge toward the hinge (the lid cabling is still on hold).']
     return out
 

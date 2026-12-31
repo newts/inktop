@@ -14,7 +14,7 @@ from parts import PARTS
 V = App.Vector
 MM = 72 / 25.4
 PAGE = (279.4, 215.9)
-BLACK, GREY, LIGHT, WALL = (0, 0, 0), (0.45, 0.45, 0.45), (0.8, 0.8, 0.8), (0.86, 0.86, 0.86)
+BLACK, GREY, LIGHT, WALL, GREEN = (0, 0, 0), (0.45, 0.45, 0.45), (0.8, 0.8, 0.8), (0.86, 0.86, 0.86), (0.70, 0.88, 0.70)
 
 
 class Pdf:
@@ -123,7 +123,7 @@ def plan(p, L, shape, boxes, groups):
     p.style(LIGHT, w=0.15); p.paths(m(loops_at(shape, 3.5)))
     p.style(GREY, WALL, 0.2); p.paths(m(loops_at(shape, 12.0)), 'B*')
     for n, t, dx, dy in (('keyboard_syndrome', 'Keyboard', .5, .5), ('detour_extension', 'Detour board', .60, .32), ('battery_board', 'Battery board', .5, .5),
-                         ('cm4_carrier', 'CM4 carrier', .5, .5), ('PLACEHOLDER_kb_daughterboard', 'Daughter-|board (taped)', .5, .5), ('hdmi_adapter', 'HDMI|adapter|(clips in)', .5, .5)):
+                         ('cm4_carrier', 'CM4 carrier', .5, .5), ('hdmi_adapter', 'HDMI|adapter|(clips in)', .5, .5)):
         if n not in boxes:
             continue
         o = boxes[n]; p.style((0.35, 0.5, 0.65), w=0.2, dash=(1.2, 0.8)); p.rect(*(q(o.XMin, o.YMin) + q(o.XMax, o.YMax)))
@@ -137,9 +137,13 @@ def plan(p, L, shape, boxes, groups):
     for r in L['deck_ribs']:                            # deck supports on the walls
         c = [T.g(r['u'] + r['sg'] * e, r['v'] + d, L['deck']['w'][0]) for e, d in ((0, -5), (r['ext'], -5), (r['ext'], 5), (0, 5))]
         p.style(GREY, (0.93, 0.93, 0.93), 0.2); p.paths([[q(a.x, a.y) for a in c]], 'B*')
+    x0, y0, x1, y1 = L['batt_corner']                   # plain supports, no screws
+    p.style(GREY, GREEN, 0.25); p.rect(*(q(max(x0, L['xl']), y0) + q(x1, min(y1, L['yb']))), 'B*')
+    for u, v in L['detour_props']:
+        c = T.g(u, v, L['detour']['t'][2]); p.ngon(*q(c.x, c.y), r=1.25, op='B*')
     for k in groups:
         for code, x, y, z in k['at']:
-            X, Y = q(x, y); right = x > b.XMax - 25 or 115 < x < 125
+            X, Y = q(x, y); right = x > b.XMax - 25 or 125 < x < 137
             mark(p, k, X, Y)
             lab = code + (' %d mm' % k['hexes'] if k.get('hexes') else '')
             if k['key'] == 'P' or k.get('hexes'):       # centred: above the back wall, below the standoffs
@@ -162,6 +166,9 @@ def plan(p, L, shape, boxes, groups):
     p.style(GREY, w=0.25); p.ngon(x + 2.5, y + 1, 0.9)
     p.text(x + 7, y, 'Spare keyboard plate holes: leave empty', 8, color=GREY)
     p.style(GREY, w=0.2); p.rect(x + 1, y - 5.5, x + 4, y - 3.5); p.text(x + 7, y - 5.4, 'Deck support on the wall', 8, color=GREY)
+    p.style(GREY, GREEN, 0.25); p.ngon(x + 2.5, y - 10.0, 1.25, op='B*')
+    p.text(x + 7, y - 11.0, 'Plain support, no screw: %d under the detour' % len(L['detour_props']), 8, color=GREY)
+    p.text(x + 7, y - 14.8, 'board, 1 at the battery board\'s corner', 8, color=GREY)
     n = lambda *ks: sum(len(k['at']) for k in groups if k['key'] in ks)
     for i, l in enumerate(('Hinge pins (not shown): 2 × M3 × 40, one from each side.',
                            'In the bottom: %d M2.5 inserts, %d M2 inserts, %d hex standoffs.   M2.5 × 5 flat heads: %d.   M2 × 6 flat heads: %d.   Deck screws: %d.'

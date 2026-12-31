@@ -35,7 +35,7 @@ Floor screws: M2.5 x 5 flat head from below. Thread = in the standoff; land = fl
 | 10 | +53.0 | back | 13.0 | 12 mm | +1.0 | 2.5 | 1.0 | yes |
 | 11 | +66.8 | back | 13.0 | 12 mm | +1.0 | 2.5 | 1.0 | spare |
 
-Screws through the deck: 11.  Insert pockets are still the old straight ones: M2.5 3.60 x 4.5, M2 3.20 x 3.5.
+Screws through the deck: 9.  Insert pockets are still the old straight ones: M2.5 3.60 x 4.5, M2 3.20 x 3.5.
 
 ## CM4 carrier (Waveshare CM4-IO-BASE-A), on posts from the floor
 
@@ -54,7 +54,7 @@ Components up, port edge (+X) toward the right wall, 40-pin header at the back. 
 - **Carrier posts: 4, printed with the case bottom**, 21.1 to 26.4 mm tall, M2.5 insert on top, on the Pi-pattern holes. The board is screwed down from above before the deck goes on; nothing hangs from the deck.
 - 40-pin header (9.0) stays on: **1.0 mm** under the deck. HDMI0 6.0, KEY1 5.5, fan header 8.5 (assumed) are lower.
 - Bottom side: deepest part is the M.2 socket (6.7 below the PCB, no SSD); lowest point z 20.6, floor 4.68: **15.9 mm** free below.
-- Daughterboard moved to x 129.0..145.0, leaving 15.0 for a right-angle USB-C plug; 16.3 between the battery and it for the deck post.
+- 15.0 mm kept free left of the carrier for a right-angle USB-C plug.
 - The Pi's deck post moved in front of the carrier (11.2 mm between the carrier and the detour).
 
 ### Right-side deck flange (one 90° bend down) and the USB HDMI Adapter
@@ -84,8 +84,8 @@ The kit's 60 mm cables (contacts on opposite sides) are the right type. Slack lo
 
 ### Cable keep-outs (in the clash check)
 
-- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) over the daughterboard to a right-angle USB-C plug.
-- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2, to the daughterboard.
+- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) to a right-angle USB-C plug.
+- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2; from there to the keyboard is still open.
 - `KEEPOUT_usb_glider`: same pads, back to the deck edge toward the hinge (the lid cabling is still on hold).
 
 ## Battery light pipe (LED position from a photo; the first comb fitted over the real LEDs)
@@ -99,7 +99,7 @@ The kit's 60 mm cables (contacts on opposite sides) are the right type. Slack lo
 ## Width room (mm that could come out, per constraint)
 
 - lid: panel + bezel screws: 43.0
-- back row: battery, daughterboard, CM4 carrier + adapter: 16.8
+- back row: battery, post, CM4 carrier + adapter: 32.8
 - keyboard/detour vs walls (1 mm clear): 21.2
 - deck posts beside keyboard/detour: 35.4
-- **taken: 10.5** (most 16.8)
+- **taken: 10.5** (most 21.2)

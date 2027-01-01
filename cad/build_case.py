@@ -37,6 +37,7 @@ sys.path.insert(0, HERE)
 import bottom_diagram
 import color_model
 import parts as IL
+import power_pipe
 from laser2d import write_dxf, write_svg
 from stl_binary import write_stl
 importlib.reload(IL)
@@ -167,6 +168,16 @@ PARAMS = dict(
     lp_flange=0.8, lp_flange_over=1.5,   # holder's flange on top of the deck (the bezel closes 1.49 above it); how far it covers past the slot
     lp_dome=0.35,              # the teeth's rounded tops: how far their middle stands above the flange
     lp_hook=1.3, lp_clip=1.2,  # how far the hooks reach out (under the deck) and the clips in (under the comb's ears)
+    # ---- power button + LED pipe over the battery board's tact switch (power_pipe.py); sheet, fits, hooks and clips as the light pipe's
+    # positions from docs/scans/battery_board_switch.jpg, scaled on the mounting hole and the board's edges: about +-0.3 mm
+    pb=True,
+    pb_switch=(67.4, 5.6), pb_led=(62.0, 6.8),   # switch and PLD LED on the battery board (board x, y)
+    pb_switch_top=7.0, pb_switch_body=(6.0, 5.5), pb_switch_cap=3.7,   # measured from the PCB's bottom: cap top; body (width, its top); cap diameter
+    pb_travel=0.25,            # how far the switch goes in: assumed, typical of this size
+    pb_top=1.15, pb_dome=0.3,  # button's middle above the deck at rest (closed bezel 1.49); how much its rounded top rises
+    pb_w=5.0, pb_slide=0.2,    # button's width along the row; play around it, each side
+    pb_up=0.2, pb_down=0.8,    # how far it can rise / drop from its rest before the holder stops it
+    pb_flange=0.6, pb_slot=(16.4, 7.0, 0.5),     # holder's flange above the deck; deck slot: along the row, across, corner radius
     # ---- back panel over the window in the back wall: a flat sheet on the three screw tabs (0.7 inside the back face)
     bp_t=1.5, bp_fit=0.25,     # steel sheet (the deck's), play to the pocket's edge
     bp_hole=2.7,               # screw holes; the case's own are 2.34 (2.22 across), plastic, no inserts
@@ -433,6 +444,8 @@ def compute(meas=None, **over):
 
     if P['lp']:
         lightpipe_layout(L, P, T)
+    if P['pb']:
+        power_pipe.layout(L, P, T, M['zp0'] * L['s'], PARTS['batt']['boxes']['pcb'][5])
 
     # overall
     L['size'] = (M['width'] * s - D, 182.0 * s)
@@ -814,10 +827,11 @@ def write_back_panel_dxf(L, path, grille):
 
 
 def write_outline_dxf(pts, path):
-    """R12 DXF of one closed outline, in mm, moved to the origin"""
-    ox, oy = min(p[0] for p in pts), min(p[1] for p in pts)
+    """R12 DXF of one closed outline, or a list of them, in mm, moved to the origin"""
+    lines = pts if isinstance(pts[0], list) else [pts]
+    ox, oy = min(p[0] for l in lines for p in l), min(p[1] for l in lines for p in l)
     ents = ['0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a[0] - ox, a[1] - oy, b[0] - ox, b[1] - oy)
-            for a, b in zip(pts, pts[1:] + pts[:1])]
+            for l in lines for a, b in zip(l, l[1:] + l[:1])]
     write_dxf(path, ents)
 
 
@@ -1219,7 +1233,7 @@ def run(export=True, check=True, **over):
     deck_l = deck_l.common(Part.Face(under.OuterWire).extrude(V(0, 0, dw1 - dw0))).removeSplitter()
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
                         [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']] +
-                        ([lightpipe_slot(L)] if P['lp'] else []))
+                        ([lightpipe_slot(L)] if P['lp'] else []) + ([power_pipe.slot(L)] if P['pb'] else []))
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
@@ -1229,6 +1243,12 @@ def run(export=True, check=True, **over):
         lp_h = lightpipe_holder(L); lp_c = lp_prism(L, lightpipe_comb_outline(L), P['lp_t'])
         feat('lightpipe_holder', T.shape(lp_h), (0.15, 0.15, 0.15), 0, bottom)
         feat('lightpipe_comb', T.shape(lp_c), (0.6, 0.9, 1.0), 50, bottom)
+    if P['pb']:
+        pb_h = power_pipe.holder(L); pb_o = power_pipe.outlines(L)
+        feat('power_holder', T.shape(pb_h), (0.15, 0.15, 0.15), 0, bottom)
+        for n, o in zip(('power_button', 'power_led_pipe'), pb_o):
+            feat(n, T.shape(power_pipe.prism(L, o, P['lp_t'])), (0.6, 0.9, 1.0), 50, bottom)
+        feat('power_switch', power_pipe.switch(L, PARTS['batt']['boxes']['pcb'][5]), (0.1, 0.45, 0.8), 0, bottom)
     step('deck done', fit=True)
 
     # ---------------- lid: ledge out, bezel pocket, bosses, Modos cut-outs
@@ -1317,6 +1337,15 @@ def run(export=True, check=True, **over):
             comb = grow_outline(lightpipe_comb_outline(L), P['lp_kerf'] / 2)
             write_outline_dxf(comb, os.path.join(OUT, 'lightpipe_comb.dxf'))
             write_svg(os.path.join(OUT, 'lightpipe_comb.svg'), comb)
+        if P['pb']:
+            pr = pb_h.copy(); pr.rotate(V(0, 0, 0), V(0, 1, 0), 90)     # on its long side, as printed
+            bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
+            pr.exportStep(os.path.join(OUT, 'power_holder.step')); write_stl(pr, os.path.join(OUT, 'power_holder.stl'))
+            cut, x = [], 0.0
+            for o in pb_o:                              # the two pieces side by side, 3 mm apart, feet down
+                o = grow_outline(o, P['lp_kerf'] / 2); x0, y0 = min(p[0] for p in o), min(p[1] for p in o)
+                cut.append([(a - x0 + x, w - y0) for a, w in o]); x = max(p[0] for p in cut[-1]) + 3.0
+            write_outline_dxf(cut, os.path.join(OUT, 'power_pipes.dxf')); write_svg(os.path.join(OUT, 'power_pipes.svg'), cut)
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
         write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'))   # flat pattern, cuts only (bend position: report.md)
         fcstd, asm = os.path.join(HERE, DOC_NAME + '.FCStd'), os.path.join(OUT, 'inktop_assembly.step')
@@ -1585,6 +1614,8 @@ def write_report(L):
                   % (P['lp_t'], max(p[0] for p in o) - min(p[0] for p in o), max(p[1] for p in o) - min(p[1] for p in o), P['lp_led_gap'], P['lp_foot'], P['lp_pitch'] - P['lp_foot']),
                   '- The comb\'s DXF and SVG are drawn %.2f larger all round, for a %.2f mm laser kerf. Cut on the line.' % (P['lp_kerf'] / 2, P['lp_kerf']),
                   '- Holder: `lightpipe_holder.stl`, already lying the way it prints. The flange needs support under that side.']
+    if 'pb' in L:
+        lines += power_pipe.report(L)
     lines += ['', '## Width room (mm that could come out, per constraint)', '']
     lines += ['- %s: %.1f' % kv for kv in L.get('width_room', {}).items()]
     lines += ['- **taken: %.1f** (most %.1f)' % (L['squeeze'], L.get('width_room_max', 0))]

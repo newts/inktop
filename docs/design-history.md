@@ -1,5 +1,14 @@
 > Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
 
+# Round 4m: power button and LED pipe (branch `battery-light-pipe`, 2026-12-31)
+
+- **Where:** over the battery board's blue tact switch and the PLD LED behind it, at the board's front left corner. Built by `cad/power_pipe.py`, parameters `pb_*`.
+- **How:** one printed holder snaps into a new deck slot (16.4 x 7). In it stand two pieces of 3 mm acrylic: the LED's pipe, clipped in, and a button 5 mm wide that slides and rests on the switch. The switch pushes it back up.
+- **Heights:** the button stands 1.15 mm above the deck, and the LED's pipe is level with it when pushed (0.9). The closed bezel is at 1.49, so the lid leaves the button 0.34 mm.
+- **Measured by the user:** board's bottom to the top of the cap 7.0, to the top of the switch's body 5.5. Positions from `docs/scans/battery_board_switch.jpg`, about +-0.3 mm. The 0.25 mm travel is assumed.
+- The LBAT LED is 2.6 mm behind PLD and has no pipe of its own; a little of its light may reach PLD's.
+- **The steel deck has a new slot:** a deck cut before this lacks it.
+
 # Round 4l: changes from the printed bottom (branch `battery-light-pipe`, 2026-12-31)
 
 The user's list after printing the case bottom.

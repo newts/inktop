@@ -5,7 +5,8 @@ make_fab.py -- files for the printer and the laser, from the last build (plain P
     python3 cad/make_fab.py        # after build_case.run(), which writes the STLs this reads
 
 out/bambu_lightpipe_holder.3mf          two holders (one spare) on one plate; slice in Bambu Studio
-out/lightpipe_slot_coupon.dxf    the deck's light pipe slot in a small plate: try the snap in scrap of the deck's sheet
+out/bambu_power_holder.3mf       the same for the power button's holder
+out/lightpipe_slot_coupon.dxf, power_slot_coupon.dxf    the deck's slots in a small plate: try the snap in scrap of the deck's sheet
 """
 import ast
 import os
@@ -17,7 +18,7 @@ from laser2d import write_dxf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out')
-PLATE = [('lightpipe_holder', 2)]      # part, copies
+COPIES = 2                                                   # of each holder: one is a spare
 GAP, CENTRE = 10.0, 128.0                                    # between parts; middle of a 256 mm bed
 
 
@@ -62,9 +63,9 @@ def write_3mf(path, plate):
             z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), s, zipfile.ZIP_DEFLATED)      # fixed date: same input, same file
 
 
-def write_coupon(path, w=45.0, h=25.0):
+def write_coupon(path, param, w=45.0, h=25.0):
     src = open(os.path.join(HERE, 'build_case.py'), encoding='utf-8').read()
-    ln, wd, r = ast.literal_eval(re.search(r'lp_slot=(\([^)]*\))', src).group(1))
+    ln, wd, r = ast.literal_eval(re.search(param + r'=(\([^)]*\))', src).group(1))
     e = []
 
     def line(a, b):
@@ -80,6 +81,7 @@ def write_coupon(path, w=45.0, h=25.0):
 
 
 if __name__ == '__main__':
-    write_3mf(os.path.join(OUT, 'bambu_lightpipe_holder.3mf'), PLATE)
-    write_coupon(os.path.join(OUT, 'lightpipe_slot_coupon.dxf'))
-    print('wrote bambu_lightpipe_holder.3mf and lightpipe_slot_coupon.dxf')
+    for name, param in (('lightpipe', 'lp_slot'), ('power', 'pb_slot')):
+        write_3mf(os.path.join(OUT, 'bambu_%s_holder.3mf' % name), [(name + '_holder', COPIES)])
+        write_coupon(os.path.join(OUT, name + '_slot_coupon.dxf'), param)
+        print('wrote bambu_%s_holder.3mf and %s_slot_coupon.dxf' % (name, name))

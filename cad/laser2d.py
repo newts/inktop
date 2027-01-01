@@ -32,10 +32,11 @@ def write_dxf(path, ents):
 
 
 def write_svg(path, pts, margin=1.0):
-    """one closed outline (y up, mm) as an SVG in real mm, with an empty margin around it"""
+    """one closed outline, or a list of them (y up, mm), as an SVG in real mm, with an empty margin around it"""
+    lines = pts if isinstance(pts[0], list) else [pts]; pts = [p for l in lines for p in l]
     x0, y1 = min(p[0] for p in pts), max(p[1] for p in pts)
     w, h = max(p[0] for p in pts) - x0, y1 - min(p[1] for p in pts)
-    d = 'M ' + ' L '.join('%.4f %.4f' % (x - x0 + margin, y1 - y + margin) for x, y in pts) + ' Z'
+    d = ' '.join('M ' + ' L '.join('%.4f %.4f' % (x - x0 + margin, y1 - y + margin) for x, y in l) + ' Z' for l in lines)
     W, H = w + 2 * margin, h + 2 * margin
     with open(path, 'w', encoding='utf-8') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n'

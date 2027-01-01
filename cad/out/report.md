@@ -96,6 +96,15 @@ The kit's 60 mm cables (contacts on opposite sides) are the right type. Slack lo
 - The comb's DXF and SVG are drawn 0.08 larger all round, for a 0.16 mm laser kerf. Cut on the line.
 - Holder: `lightpipe_holder.stl`, already lying the way it prints. The flange needs support under that side.
 
+## Power button and its LED (switch height measured, positions from a photo)
+
+- Over the tact switch at board x 67.4, y 5.6 and the PLD LED at x 62.0, y 6.8.
+- Deck slot 16.4 x 7.0, corners R0.5, centred at u 11.9, v -73.1.
+- Above the deck: flange 0.60, button 1.15 at rest and 0.90 pushed (0.25 travel, assumed), LED pipe 0.90. The closed bezel is at 1.49.
+- The button can rise 0.2 and drop 0.8 from its rest before its ear meets the holder.
+- `power_pipes.dxf` / `.svg`: both pieces, 3.0 mm clear acrylic, drawn 0.08 larger all round for the kerf. Cut on the line.
+- `power_holder.stl` lies the way it prints; the flange needs support under that side.
+
 ## Width room (mm that could come out, per constraint)
 
 - lid: panel + bezel screws: 43.0

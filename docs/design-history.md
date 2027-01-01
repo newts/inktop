@@ -1,4 +1,80 @@
-> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop.FCStd`, `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
+> Notes from rounds 1–3, kept as written. File names and paths in here are from before the repo existed: `inktop_wedge.*` is now `cad/build_case.py` / `cad/inktop_pi4_round3.FCStd` (in git history, commit `12a8ad9`), `out_wedge/` is `cad/out/`, `print/` is `releases/2026-11-28-fittest/`, `Body_cleaned_v3_novoids.step` / `LCD-Frame_v2.step` are `cad/source/base_shell.step` / `lid_shell.step`. See the top-level README for the current layout.
+
+# Round 4m: power button and LED pipe (branch `battery-light-pipe`, 2026-12-31)
+
+- **Where:** over the battery board's blue tact switch and the PLD LED behind it, at the board's front left corner. Built by `cad/power_pipe.py`, parameters `pb_*`.
+- **How:** one printed holder snaps into a new deck slot (16.4 x 7). In it stand two pieces of 3 mm acrylic: the LED's pipe, clipped in, and a button 5 mm wide that slides and rests on the switch. The switch pushes it back up.
+- **Heights:** the button stands 1.15 mm above the deck, and the LED's pipe is level with it when pushed (0.9). The closed bezel is at 1.49, so the lid leaves the button 0.34 mm.
+- **Measured by the user:** board's bottom to the top of the cap 7.0, to the top of the switch's body 5.5. Positions from `docs/scans/battery_board_switch.jpg`, about +-0.3 mm. The 0.25 mm travel is assumed.
+- The LBAT LED is 2.6 mm behind PLD and has no pipe of its own; a little of its light may reach PLD's.
+- **The steel deck has a new slot:** a deck cut before this lacks it.
+
+# Round 4l: changes from the printed bottom (branch `battery-light-pipe`, 2026-12-31)
+
+The user's list after printing the case bottom.
+
+- **Battery board:** the post by the barrel jack (19 mm in from the corner) is gone. A plain support, 4 x 10 mm and part of both walls, carries the board's back left corner instead (`batt_corner`). It stays clear of the jack's solder pins. Three screws hold the board now.
+- **Old features removed** (`old_features`): the recess of an old port inside the right wall, with its round hole; two small blades on the floor in front of it; and both side ledges, with the old screw hole in each.
+- **Deck screws 11 -> 9:** the middle one of the three on each side is gone, from the case and from the steel. **A deck cut before this has two holes too many and one in the wrong place.**
+- **Deck supports stand on the floor:** the two on each side and the front corners are solid columns now. The one over the battery board can't be, because the board is under it. It has a 45 deg wedge to the wall below it, which prints without support.
+- **Post right of the battery board** 10 mm further right (`batt_post_right`).
+- **No keyboard daughterboard:** the placeholder never stood for a real part. How the keyboard's USB gets from the carrier to the keyboard is open.
+- **USB HDMI Adapter's hooks:** lips 0.8 -> 1.2 mm over the board, arms 10 -> 12 mm long.
+- **Detour board:** 12 plain posts under it, 8 along the front edge (it had nothing there) and 4 between the screws at the back (`detour_props`). They stop 0.1 mm below the board, so the four screws still set its height.
+
+# Round 4k: back panels and hardware diagram (branch `battery-light-pipe`, 2026-12-30)
+
+- **Two flat back panels** for the window in the back wall, on its three existing screws: a plain outline for mesh, and steel with a hexagon grille. Hexagons point up like the ones on the case floor; 7 mm across the flats and 1.6 mm apart gives three rows inside the window. The case didn't change. The steel one is in the model and the clash check.
+- **The tabs set the depth:** they are 0.7 mm inside the back face, the pocket around the window 2.4 mm. A flat sheet touches only the tabs, not the pocket's floor.
+- **`bottom_hardware.pdf`** is written by every build from the model's own numbers.
+
+# Round 4j: light pipe, version 2 (branch `battery-light-pipe`, 2026-12-27)
+
+From the user's fit test of version 1: it sat right over the LEDs, but everything was slightly loose and the clips gripped too little.
+
+- **Fit:** play 0.15 -> 0.10 a side (0.2 -> 0.1 across the sheet), and the comb's laser files are drawn 0.08 larger all round for a 0.16 mm kerf. The kerf is a typical value, not measured.
+- **Flange all round:** 25 x 10, 1.5 past the 22 x 7 slot on every side, still 0.8 high. The holder needs print supports under its side now.
+- **Hooks 0.7 -> 1.3, clips 0.6 -> 1.2.** They bend further going in, so the beams are thinner (0.80-0.85) and the block is 9.3 deep instead of 10, which shares the length between arm and clip. A part on the battery board limits the depth, so they can't simply be made longer.
+- **Feet 2.5 -> 3.3 wide** below the links (0.8 between them): about 0.4 more room each way along the row. The tops keep their 2.5 mm windows.
+- The deck slot didn't change.
+- **Rounded tops** (`lp_dome`, asked for afterwards): each pipe's top is an arc from the flange's face to 0.35 above it in the middle, 1.15 above the deck. With the lid closed the screen is over it, 2.13 away (the bezel frame is well to the side). The curve runs along the LED row only: the laser cuts it in the sheet's profile. Only the comb changed, not the holder.
+
+# Round 4i: plain holes in the steel (branch `battery-light-pipe`, 2026-12-26)
+
+- **No countersinks in the deck and bezel**: the user changed screws. The holes are plain Ø2.7 in the 3D model too; the laser DXFs always were, so they didn't change. The keyboard plate's floor screws keep their cones (printed plastic).
+- **Head height:** the heads now sit on the steel, and the closed bezel is 1.49 mm above the deck. The heads must be lower than that. No deck screw is opposite a bezel screw (10.6 mm apart at the closest). The heads aren't modelled: the new screw's size isn't recorded yet.
+- **Colours** (2026-12-27): the saved model and the assembly STEP have part colours, and the boards their own STEPs' colours. Shapes are unchanged. The keep-out and key cap envelope helpers start hidden.
+
+# Round 4h: light pipe for the battery LEDs (branch `battery-light-pipe`, 2026-12-25)
+
+- **LED position** from the user's photo (`docs/scans/battery_board_leds.webp`), scaled on the board's mounting holes: 4 LEDs, 4.1 mm apart, front to back, row middle at board x 66.5, y 104.5 (about ±0.5 mm). The first version was a guess on the wrong side of the board.
+- **Deck front corners:** the 3D sheet had a skin up to 0.25 mm thick over the case's wall tops there. It's trimmed to the outline of its underside now, which is what the DXF always used.
+- **One slot in the steel** (22 x 7), not one hole per LED. The printed holder has the four windows, so a different count or spacing within the slot only changes the holder and the comb. A different place moves the slot.
+- **Holder** (`lightpipe_holder`): snaps in from above, with an arm at each end hooking under the sheet. Its lips stand 0.8 mm above the deck; the closed bezel is 1.49 above it. It prints on its long side, so the arms bend along the layers.
+- **Comb** (`lightpipe_comb`): 3 mm acrylic, pushed in from below until two clips catch its ears. The links between the teeth are 2 mm tall to limit light crossing over, and the feet are cut parallel to the battery board.
+- The clash check includes both parts, and they come down with the deck in the drop-in test.
+
+# Round 4g: the carrier stands on the case floor (branch `carrier-floor-mount`, 2026-12-18)
+
+The user's idea, to make assembly easier. It replaces the hanging mount from round 4.
+- **Four posts** printed with the case bottom, under the same four holes. The carrier, its ribbon cables and the gap to the deck don't move: 10 mm from the board to the deck, 4.6 mm heatsink, 1.5 mm pad. The deck still takes the CM4's heat.
+- **Posts:** Ø6.5 at the top, to clear the legs of the 40-pin header, and Ø9 from 8 mm below the board. M2.5 inserts. 21 mm tall in front, 26 mm at the back.
+- **Deck:** the four carrier holes are gone, which leaves 11 deck screws. Nothing hangs from it, so it comes off without unplugging anything.
+- **Assembly order:** plug the ribbon cables into the carrier and the adapter, clip in the adapter, screw down the carrier, then put the pad and the deck on.
+- **Watch the heatsink gap.** The hex standoffs set it exactly; now it's the difference between two printed heights. Measure it on the printed case before machining the block.
+- **Middle deck post** (right of the battery board) moved 2 mm forward (`batt_post_fwd`). It stood 1.2 mm inside the space kept for the battery's 5 V plug, and the old check had missed it.
+- **Checks:** the drop-in test now lowers the carrier first, then the deck over it. FreeCAD's booleans turned out to miss some overlaps without an error, so `cad/check_parallel.py` runs every test twice, with the booleans and on meshes (`cad/check_mesh.py`), on several cores.
+
+# Round 4f: the adapter clips into the case bottom (branch `adapter-platform`, 2026-12-18)
+
+The user's idea, replacing the deck-hung holder from round 4d (`docs/images/adapter_platform.png`).
+- **Platform** (`adapter_platform`), printed as part of the case bottom. The PCB rests on its top, inward of the solder bumps by the ports, and on two rails under its short ends. It's hollow, with 1.6 mm walls.
+- **Two hook arms** stand free from the floor, about 15–20 mm tall and 1.4 mm thick. Each has a 0.8 mm lip over a short end of the PCB, where the scan shows no parts. The board snaps in from above.
+- **Stops** behind the inner edge take the push of a plug. They sit beside the ribbon cables, not in their way.
+- **Flange:** the port cutouts are open at the bottom, so the flange slides down over the ports as the deck goes in. It still takes the pull of a plug. In the flat pattern they are notches.
+- **Deck:** the holder's two deck screws and inserts are gone, which leaves 15 deck screws.
+- The cut-back ledge on the right wall stays: the board has to go in from above.
+- Drop-in check: only the deck and the carrier drop in now. The adapter counts as part of the base, so the flange is checked against it.
 
 # Round 4e: Modos openings closed (branch `modos-relocate`, 2026-12-17)
 
@@ -34,7 +110,7 @@ Measured from 600 dpi scans of the user's boards (`docs/scans/cm4_boards_*.jpg`;
 
 # Round 4: CM4 carrier (branch `cm4-carrier`, 2026-12-07)
 
-The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is kept as `cad/inktop_pi4_round3.FCStd`, and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.
+The Pi 4 is replaced by the Waveshare CM4-IO-BASE-A, hung under the deck. The USB HDMI Adapter sits on a flange bent down from the deck. Switch back with `host='pi4'`; the round 3 assembly is in git history as `cad/inktop_pi4_round3.FCStd` (commit `12a8ad9`), and this branch builds `cad/inktop_cm4.FCStd` (`DOC_NAME`). Numbers are in `cad/out/report.md`.
 
 ## Decisions
 - **Board data:** the STEP was checked in FreeCAD, and the DWG converted with the ODA File Converter and registered to it exactly (DXF = STEP + (436.134, 224.680)). The DWG supplied the parts the STEP leaves out: USB-C power, fan header, 3 CSI/DSI FFCs, the HDMI1 and USB FFCs (both bottom side, +X edge), the M.2 socket and a CR1220 holder. The DWG is 2D, so their heights are assumed; see `cad/boards/cm4_io_base_a.md`.

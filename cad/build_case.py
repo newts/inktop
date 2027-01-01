@@ -19,7 +19,7 @@ new parts need (keyboard/detour keep-outs, the lid's rear ledge, the bezel
 pocket, the plug hole, Modos USB/buttons/LEDs).  The hinge scales with the
 rest (stop angle unchanged, ~111 deg); pin bores are re-drilled at 3.05.
 """
-import os, sys, math, time, importlib
+import os, sys, json, math, time, importlib, subprocess
 
 import FreeCAD as App
 import Part
@@ -31,10 +31,15 @@ STEP_DIR = os.path.join(HERE, 'boards')
 CACHE = os.path.join(HERE, '.brep_cache')
 OUT = os.path.join(HERE, 'out')
 # FreeCAD document name, saved as <DOC_NAME>.FCStd. 'inktop' is the round 3 file;
-# this branch builds 'inktop_cm4' so a build never overwrites it (reference: inktop_pi4_round3.FCStd)
+# this branch builds 'inktop_cm4' so a build never overwrites it (round 3 is in git history: 12a8ad9:cad/inktop_pi4_round3.FCStd)
 DOC_NAME = 'inktop_cm4'
 sys.path.insert(0, HERE)
+import bottom_diagram
+import color_model
 import parts as IL
+import power_pipe
+from laser2d import write_dxf, write_svg
+from stl_binary import write_stl
 importlib.reload(IL)
 PARTS = IL.PARTS
 
@@ -57,9 +62,15 @@ M = dict(
     lid_pocket=(5.4, 244.6, -173.8),  # existing pocket in the lid bottom: x0, x1, y front
     hinge_axis=(-7.0, 40.0), pin_r=1.525,
     # your support ledges (left side; mirrored): x0, x1, y0, y1, top w   (scale 1)
-    ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),
+    ledge_side=(4.0, 12.9, -143.4, -93.7, -8.87),     # removed: the deck supports there stand on the floor
     ledge_front=(6.0, 21.8, -173.3, -157.5, -6.49),
+    ledge_side_cut=(4.0, 13.2, -143.6, -93.2, 11.8, 20.8),   # box around the side ledges, with your screw hole: x0, x1, y0, y1, z0, z1
+    # old features on the right wall (scale 1; x from the outside face): the recess for a port and its round hole, two small blades
+    old_recess=(1.36, 4.0, -80.45, -48.85, 12.1, 21.35), old_hole=(-54.1, 19.0, 2.8), old_blades=(4.0, 10.8, -98.25, -94.75, 9.0, 3.0),
     width=250.0,
+    # window in the back wall, x and z: the pocket around it, the window, the screws and the round tabs under their heads
+    back_panel=dict(rect=(145.0, 5.95, 241.0, 29.95), win=(146.45, 7.4, 239.55, 28.5),
+                    screws=((143.8, 11.0), (193.0, 31.2), (242.2, 24.9)), tab_r=3.0, tab_y=-0.6),
 )
 
 PARAMS = dict(
@@ -72,10 +83,11 @@ PARAMS = dict(
     detour_to_batt=2.0,
     batt_side_gap=1.0, batt_back_gap=0.5, batt_under=9.0, shelf_clear=0.3,
     pi_w=85.0, pi_d=56.0, pi_pcb_t=1.4, pi_top=17.5, pi_standoff=3.0, pi_side_gap=2.5, pi_back_gap=2.5,
-    db_w=16.0, db_l=40.0, db_h=6.0, db_standoff=1.0,   # taped to the floor (1 mm VHB), no bosses
+    batt_corner=(4.0, 10.0),   # plain support under the battery board's back left corner (no hole there): along the back edge, along the side
+    batt_no_post=(0,),         # board holes that get no post: the one by the barrel jack
     plug_hole_d=11.0,
     bezel_t=1.5,         # steel (FR4 alternative: 1.6)
-    bezel_screw='M2.5',  # same M2.5 x 5 flat head as the deck
+    bezel_screw='M2.5',  # same screw as the deck: plain holes, the head sits on the steel
     panel_gap=0.6, fpc_bend=4.0, bezel_win_margin=1.0,
     modos_cutouts=False,       # lid openings for the Modos USB-C, buttons and LEDs: closed while the board looks for a new place (HANDOFF.md)
     modos_gap_below=2.5, usb_cut=(12.0, 7.0), btn_cut_margin=2.5,
@@ -91,9 +103,14 @@ PARAMS = dict(
     deck_clear=0.3,      # deck edge -> inner walls
     deck_key_margin=0.8, # deck openings around keycaps
     deck_post_od=7.0,
+    batt_post_right=18.14,     # the post right of the battery board: how far from the board
+    cable_5v_up=7.5,           # the 5 V cable's keep-out: its bottom, above the floor
+    detour_props=((-96.0, -13.0), (-61.0, -13.0), (-6.0, -13.0), (29.0, -13.0), (48.1, -13.0), (67.2, -13.0), (86.3, -13.0), (102.5, -13.0),
+                  (-66.0, 8.9), (10.0, 8.9), (67.2, 8.9), (102.5, 8.9)),   # plain posts under the detour PCB (board x, y): front edge, back edge
+    detour_prop_od=4.0, detour_prop_gap=0.1,
+    batt_post_fwd=2.0,         # the post right of the battery board, this much further forward: clear of its 5 V plug (KEEPOUT_5v)
     kb_plate_mounts='middle',  # which plate holes get standoffs: 'inner' | 'middle' | 'outer' | 'all' | [indices 0..11]
     kb_standoffs=(6, 12),      # keyboard plate standoffs: front row, back row (McMaster 95947A001 / A007)
-    standoff_lengths=(5, 6, 8, 10, 12, 15, 20),   # stock M2.5 F-F hex standoffs (the carrier picks from these)
     standoff_af=4.5, plate_boss_od=6.5, plate_boss_min=1.0,
     standoff_seat_d=5.6,       # floor pocket around a standoff that sits below the floor surface (4.5 AF = 5.2 corners)
     # M2.5 x 5 flat head, 90 deg (92703A157, ISO 14581: head d 4.7, k 1.5 -> cone 5.5 at the head's top face)
@@ -102,7 +119,7 @@ PARAMS = dict(
     kb_screw_sink=0.25,        # head top inside the bottom face (the axis is tilted 6.2 deg)
     keep_pin_d=3.05,     # re-drill the scaled pin bores to this (None = leave scaled)
     lid_angle=0.0,       # view only
-    host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A hung under the deck
+    host='cm4',          # 'pi4' = round 3 Pi 4 placeholder on floor bosses | 'cm4' = Waveshare CM4-IO-BASE-A on posts from the floor
     # ---- CM4 carrier (host='cm4'); board numbers in parts.PARTS['cm4']
     cm4_remove_jacks=True,     # RJ45 (RJ1) + USB-A stack (USB_HOST-2) desoldered: left out of the model and the clash check
     cm4_m2=None,               # None | '2230' | '2242': M.2 SSD on the bottom side, in the clash check
@@ -112,7 +129,9 @@ PARAMS = dict(
     heatsink_off=(1.0, 0.0),   # its centre offset from the CM4 centre (board x, y): 1 mm clear of the fan header
     pad_t=1.5, pad_compress=0.3,   # gap pad between the heatsink and the deck (compressed by pad_compress)
     header_clear=1.0,          # 40-pin header top -> deck underside (the header stays on)
-    cm4_hole_edge=5.0,         # back carrier holes -> deck back edge (room for the screw head)
+    cm4_hole_edge=5.0,         # back carrier holes -> deck back edge (sets where the carrier sits)
+    cm4_post_od=6.5,           # floor posts under the carrier's 4 holes: 0.4 clear of the 40-pin header's legs at the top
+    cm4_foot_od=9.0, cm4_foot_drop=8.0,   # thicker below that (from cm4_foot_drop under the board down)
     ffc_gap=11.0,              # carrier +X edge -> adapter inner edge (room for the FFC slack, bends at ffc_r)
     ffc_insert=4.0,            # FFC length inside each connector; EST
     ffc_len=60.0, ffc_r=3.0,   # the kit's cables (contacts on opposite sides at the two ends); bend radius of the slack loop
@@ -126,13 +145,43 @@ PARAMS = dict(
     flange_end_gap=3.0,        # adapter end -> flange end (along the wall)
     slot_clear=0.5,            # wall opening around the flange, each side (bend tolerance)
     port_cut_clear=0.4,        # flange cutouts around the port shells
-    ad_drop=15.0,              # deck underside -> adapter PCB top.  The board has NO mounting holes: the printed holder
-                               #   (adapter_holder) carries it.  12 put the placeholder into the right wall; min. is in the report.
-    # printed holder: positions in the adapter's frame (parts.PARTS['hdmi_ad'])
-    hold_screw_x=-13.5, hold_screw_y=(5.0, 50.8),   # its two deck screws, between the port shells and the FFC connectors
-    hold_fit=0.15,             # play around the PCB (each face, and at the inner edge)
-    side_screw_in=5.1,         # side-wall deck screws: in from the wall (1.75 mm of steel outside the countersink, was 3.6 / 0.5)
+    ad_drop=15.0,              # deck underside -> adapter PCB top.  The board has NO mounting holes: it clips into a platform
+                               #   on the case floor (adapter_platform).  12 put the placeholder into the right wall; min. is in the report.
+    plat_fit=0.15,             # play around the PCB at the hooks and the inner-edge stops
+    plat_wall=1.6, plat_stop=2.5,   # platform walls; stop thickness behind the inner edge
+    plat_hook_t=1.4, plat_hook_lip=1.2,   # hook arm thickness, lip over the PCB (0.8 was a bit small in the print)
+    plat_hook_x=(-23.0, -11.0),           # the arms, from the port edge
+    side_screw_in=5.1,         # side-wall deck screws: in from the wall (was 3.6)
     front_screw_in=7.8,       # front-corner deck screws: in from the side wall: clear of the deck's chamfered corners, and the ledge under it is solid
+    # ---- light pipe for the battery board's level LEDs: slot in the deck, printed holder that snaps into it, laser-cut acrylic comb.
+    # LEDs measured from the user's photo (docs/scans/battery_board_leds.webp), scaled on the board's mounting holes: about +-0.5 mm.
+    lp=True,
+    lp_led=(66.5, 104.5),      # middle of the LED row on the battery board (board x, y); the row runs along board x
+    lp_n=4, lp_pitch=4.1,      # number of LEDs, spacing
+    lp_led_gap=1.5,            # battery PCB top -> foot of the comb (LED about 0.8 high + air)
+    lp_t=3.0,                  # acrylic sheet
+    lp_tooth=2.5, lp_fit=0.1,  # tooth width; play around the teeth and in the deck slot, each side
+    lp_foot=3.3,               # tooth width below the links, over the LEDs: room for a mismatch along the row
+    lp_fit_t=0.1,              # play across the sheet, each side: 3.2 takes 3 mm and (just) 1/8 in sheet
+    lp_kerf=0.16,              # laser kerf in the acrylic: the comb's DXF and SVG are drawn half of this larger all round
+    lp_slot=(22.0, 7.0, 0.5),  # deck slot: along the row, across, corner radius
+    lp_flange=0.8, lp_flange_over=1.5,   # holder's flange on top of the deck (the bezel closes 1.49 above it); how far it covers past the slot
+    lp_dome=0.35,              # the teeth's rounded tops: how far their middle stands above the flange
+    lp_hook=1.3, lp_clip=1.2,  # how far the hooks reach out (under the deck) and the clips in (under the comb's ears)
+    # ---- power button + LED pipe over the battery board's tact switch (power_pipe.py); sheet, fits, hooks and clips as the light pipe's
+    # positions from docs/scans/battery_board_switch.jpg, scaled on the mounting hole and the board's edges: about +-0.3 mm
+    pb=True,
+    pb_switch=(67.4, 5.6), pb_led=(62.0, 6.8),   # switch and PLD LED on the battery board (board x, y)
+    pb_switch_top=7.0, pb_switch_body=(6.0, 5.5), pb_switch_cap=3.7,   # measured from the PCB's bottom: cap top; body (width, its top); cap diameter
+    pb_travel=0.25,            # how far the switch goes in: assumed, typical of this size
+    pb_top=1.15, pb_dome=0.3,  # button's middle above the deck at rest (closed bezel 1.49); how much its rounded top rises
+    pb_w=5.0, pb_slide=0.2,    # button's width along the row; play around it, each side
+    pb_up=0.2, pb_down=0.8,    # how far it can rise / drop from its rest before the holder stops it
+    pb_flange=0.6, pb_slot=(16.4, 7.0, 0.5),     # holder's flange above the deck; deck slot: along the row, across, corner radius
+    # ---- back panel over the window in the back wall: a flat sheet on the three screw tabs (0.7 inside the back face)
+    bp_t=1.5, bp_fit=0.25,     # steel sheet (the deck's), play to the pocket's edge
+    bp_hole=2.7,               # screw holes; the case's own are 2.34 (2.22 across), plastic, no inserts
+    bp_hex=(7.0, 1.6),         # grille: hexagon across the flats, steel left between two
     ad_edge_gap=0.15,          # adapter PCB port edge -> flange inner face (HDMI shell then ends flush with the flange)
 )
 
@@ -236,19 +285,14 @@ def compute(meas=None, **over):
     by_, bzz = bt['barrel_axis']
     L['plug'] = dict(x=bx0 + by_, z=bz + bzz)
 
-    # ---- Pi placeholder (back-right) + daughterboard between
+    # ---- Pi placeholder (back-right)
     px0 = xr - P['pi_side_gap'] - P['pi_w']
     py0 = yb - P['pi_back_gap'] - P['pi_d']
     pz = floor + P['pi_standoff']
     L['pi_box'] = (px0, py0, pz, px0 + P['pi_w'], py0 + P['pi_d'], pz + P['pi_top'])
     L['pi_holes'] = [(px0 + 3.5, py0 + 3.5), (px0 + 61.5, py0 + 3.5), (px0 + 3.5, py0 + 52.5), (px0 + 61.5, py0 + 52.5)]
-    if P['host'] == 'cm4':          # carrier under the deck at the right wall; daughterboard left of its USB-C plug
+    if P['host'] == 'cm4':          # carrier under the deck at the right wall
         cm4_layout(L, P, T)
-        mid_x = L['cm4']['usbc_left'] - P['usbc_plug_ko'] - P['db_w'] / 2
-    else:
-        mid_x = (L['batt_right'] + px0) / 2
-    dbz = floor + P['db_standoff']
-    L['db_box'] = (mid_x - P['db_w'] / 2, yb - 2 - P['db_l'], dbz, mid_x + P['db_w'] / 2, yb - 2, dbz + P['db_h'])
 
     # ---- lid: bezel flush with the lid bottom, panel on it, FPC edge toward the hinge
     bzt = P['bezel_t']
@@ -304,7 +348,9 @@ def compute(meas=None, **over):
     # base bosses: flat ones (global x,y) and tilted ones (local u,v)
     bosses = []
     hdr = bt['boxes']['header_2x9']
-    for (hx, hy) in bt['holes']:
+    for i_, (hx, hy) in enumerate(bt['holes']):
+        if i_ in P['batt_no_post']:
+            continue
         x, y = bx0 + hy, batt_back - hx
         b = dict(kind='batt', x=x, y=y, z1=bz, od=6.0, thread='M2.5')
         if hdr[1] - 0.5 < hy < hdr[4] + 0.5 and hx < hdr[0] < hx + 3.0:
@@ -313,6 +359,9 @@ def compute(meas=None, **over):
     for (x, y) in (L['pi_holes'] if P['host'] == 'pi4' else ()):
         bosses.append(dict(kind='pi', x=x, y=y, z1=pz, od=6.0, thread='M2.5'))
     L['bosses'] = bosses
+    bcx, bcy = P['batt_corner']        # (x0, y0, x1, y1), grown into both walls
+    L['batt_corner'] = (xl - 0.5, batt_back - bcy, bx0 + bcx, yb + 0.5)
+    L['detour_props'] = [(cx + x, v_dc + y) for x, y in P['detour_props']]
     L['tilt_bosses'] = [dict(kind='detour', u=u_, v=v_, w1=w_dt, od=5.0, thread='M2') for u_, v_ in L['detour_holes']]
 
     # ---- keyboard PLATE mount: printed boss + stock F-F standoff at every plate hole,
@@ -341,6 +390,7 @@ def compute(meas=None, **over):
         mounts.append(dict(i=i, u=u_, v=v_, h=h, L=Lst, w_top=w_top, populated=pop, w_exit=w_exit, w_head=w_head,
                            engage=P['fh_len'] - (w_top - w_head), land=w_top - w_head - P['fh_k'], boss=h - Lst))
     L['plate_mounts'] = mounts
+    L['tilt_bosses'] += [dict(kind='prop', u=u_, v=v_, w1=w_dt - P['detour_prop_gap'], od=P['detour_prop_od'], thread=None) for u_, v_ in L['detour_props']]
     for m in mounts:
         L['tilt_bosses'].append(dict(kind='kbplate', u=m['u'], v=m['v'], w1=m['w_top'], od=P['plate_boss_od'],
                                      thread=None, bottom_screw=True, w_head=m['w_head'], seat=m['boss'] < 0))
@@ -363,29 +413,27 @@ def compute(meas=None, **over):
     dpu_l = (xl + cx - 105.1) / 2; dpu_r = 2 * cx - dpu_l
     posts = []
     yb_row = yb - 30.0
-    posts.append(((L['batt_right'] + L['db_box'][0]) / 2, T.v_at(yb_row, dt_w0)))
+    posts.append((L['batt_right'] + P['batt_post_right'], T.v_at(yb_row - (P['batt_post_fwd'] if P['host'] == 'cm4' else 0.0), dt_w0)))
     if P['host'] == 'cm4':           # the carrier takes the Pi's post spot: a post in front of it instead
         posts.append(L['cm4']['post'])
-        L['db_post_room'] = L['db_box'][0] - L['batt_right']
     else:
-        posts.append(((L['db_box'][3] + px0) / 2, T.v_at(yb_row, dt_w0)))
+        posts.append((px0 - 8.0, T.v_at(yb_row, dt_w0)))
     L['deck_posts'] = posts
     L['tilt_bosses'] += [dict(kind='deck', u=u_, v=v_, w1=dt_w0, od=P['deck_post_od'], thread='M2.5') for u_, v_ in posts]
-    # ribs/blocks on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent)
+    if P['host'] == 'cm4':           # the carrier's own posts: it is screwed down into them before the deck goes on
+        L['tilt_bosses'] += [dict(kind='cm4', u=u_, v=v_, w1=L['cm4']['w_post'], od=P['cm4_post_od'], thread='M2.5',
+                                  foot=(P['cm4_foot_od'], P['cm4_foot_drop'])) for u_, v_ in L['cm4']['holes']]
+    # columns on the walls up to the deck: (u_wall, sign, v0, v1, w_bottom, inner_u_extent); w0 None = they stand on the floor
     ribs = []
     ls, lf = M['ledge_side'], M['ledge_front']
-    for (lx0, lx1, ly0, ly1, lw), vs in ((ls, (0.25, 0.75)), (lf, (0.5,))):
-        wb = lw * s - 0.3
-        for fr in vs:
-            yc = (ly0 + (ly1 - ly0) * fr) * s
-            vc = T.v_at(yc, wb)
-            hi = P['front_screw_in'] if len(vs) == 1 else None
-            ribs.append(dict(u=xl, sg=+1, v=vc, w0=wb, ext=X(lx1 * s) - xl, hole_in=hi))
-            ribs.append(dict(u=xr, sg=-1, v=vc, w0=wb, ext=xr - X((M['width'] - lx1) * s), hole_in=hi))
-    for sg, xw in ((+1, xl), (-1, xr)):      # columns on the walls beside the detour (from the floor)
+    for (lx0, lx1, ly0, ly1, lw), fr, hi in ((ls, 0.25, None), (lf, 0.5, P['front_screw_in'])):
+        vc = T.v_at((ly0 + (ly1 - ly0) * fr) * s, lw * s - 0.3)
+        ribs.append(dict(u=xl, sg=+1, v=vc, w0=None, ext=X(lx1 * s) - xl, hole_in=hi, corner=hi is not None))
+        ribs.append(dict(u=xr, sg=-1, v=vc, w0=None, ext=xr - X((M['width'] - lx1) * s), hole_in=hi, corner=hi is not None))
+    for sg, xw in ((+1, xl), (-1, xr)):      # beside the detour
         ribs.append(dict(u=xw, sg=sg, v=v_dc, w0=None, ext=min(10.0, (cx - 105.1 - xl) - 3.0)))
-    for sg, xw in ((+1, xl), (-1, xr)):      # tabs over the battery / Pi near the back
-        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=P['side_screw_in'] + 3.5))
+    for sg, xw in ((+1, xl), (-1, xr)):      # over the battery / Pi near the back: the board is under it, so a 45 deg gusset instead
+        ribs.append(dict(u=xw, sg=sg, v=T.v_at(yb - 28.0, dt_w0), w0=dt_w0 - 6.0, ext=P['side_screw_in'] + 3.5, gusset=sg > 0))
     if P['host'] == 'cm4':           # the flange's wall opening replaces the right-wall supports along it
         tv0, tv1 = L['cm4']['tab_v']
         ribs = [r_ for r_ in ribs if not (r_['sg'] < 0 and tv0 - 6 < r_['v'] < tv1 + 6)]
@@ -393,6 +441,11 @@ def compute(meas=None, **over):
     cf = PARTS['batt']['boxes']['cells']
     L['deck_batt_gap'] = (T.g(0, T.v_at(batt_back - cf[3], dt_w0), dt_w0).z - L['batt_top'])
     L['caps_above_deck'] = (w_kb + kb['cap_top'] + P['cap_extra']) - dt_w1
+
+    if P['lp']:
+        lightpipe_layout(L, P, T)
+    if P['pb']:
+        power_pipe.layout(L, P, T, M['zp0'] * L['s'], PARTS['batt']['boxes']['pcb'][5])
 
     # overall
     L['size'] = (M['width'] * s - D, 182.0 * s)
@@ -402,22 +455,20 @@ def compute(meas=None, **over):
 
 
 def cm4_layout(L, P, T):
-    """CM4-IO-BASE-A hung under the deck (components up), the USB HDMI Adapter on a one-bend right-side
+    """CM4-IO-BASE-A on floor posts under the deck (components up), the USB HDMI Adapter on a one-bend right-side
     deck flange.  All in T (u = x, v up the slope, w normal to it).  Fills L['cm4']."""
     C = PARTS['cm4']; b = C['boxes']; s = L['s']; Q = {}
     t = P['deck_t']; r = P['bend_r'] or t
     dw1 = P['deck_top_w']; dw0 = dw1 - t
     v_back = T.v_at(M['shelf'][0] * s - 2.0, dw0)
-    stock = P['standoff_lengths']
     # stack: deck underside -> pad -> heatsink -> CM4 -> DF40 stack -> PCB top
     pad_c = P['pad_t'] - P['pad_compress']
     cm_top = C['cm4_stack'] + C['cm4_t']
     hl, hw_, hh = P['heatsink']
     hdr = b['header_40p'][5]
-    need = max(hdr + P['header_clear'], cm_top + pad_c + (hh if hh else 0.5))
-    Lso = min(l for l in stock if l >= need - 1e-6)
-    hh = hh if hh else Lso - cm_top - pad_c
-    Q.update(standoff=Lso, hs=(hl, hw_, hh), pad_built=Lso - cm_top - hh, w_pcb=dw0 - Lso, header_gap=Lso - hdr)
+    gap = max(hdr + P['header_clear'], cm_top + pad_c + (hh if hh else 0.5))      # PCB top -> deck underside
+    hh = hh if hh else gap - cm_top - pad_c
+    Q.update(gap=gap, hs=(hl, hw_, hh), pad_built=gap - cm_top - hh, w_pcb=dw0 - gap, header_gap=gap - hdr)
     w_pcb = Q['w_pcb']
     # u: flange outer face at the wall, adapter inside it, carrier left of that
     uo = L['width'] - P['flange_inset']
@@ -427,7 +478,7 @@ def cm4_layout(L, P, T):
     v0 = v_back - P['cm4_hole_edge'] - max(y for _, y in C['holes'])
     Q.update(t=(u0, v0, w_pcb), uo=uo, u_ao=u_ao, u_ai=u_ai, v_back=v_back,
              usbc_left=u0 + C['dwg_boxes']['usb_c'][0],
-             deck_holes=[(u0 + x, v0 + y) for x, y in C['holes']])
+             holes=[(u0 + x, v0 + y) for x, y in C['holes']], w_post=w_pcb - C['pcb_t'])
     # adapter along the wall
     v_af = v0; v_ab = v_af + ad['w']       # in line with the carrier: the FFC connectors then face each other
     Q['tab_v'] = (v_af - P['flange_end_gap'], v_back)
@@ -462,7 +513,6 @@ def cm4_layout(L, P, T):
         if not ffc[name]['ok']:
             L['notes'].append('FFC %s: the slack does not fit the loop, change ffc_gap' % name)
     Q['ffc'] = ffc
-    Q['holder_holes'] = [(u_ao + P['hold_screw_x'], v_af + y) for y in P['hold_screw_y']]
     # deck post in front of the carrier (between it and the detour)
     dc = L['detour']['t']
     v_det = dc[1] + PARTS['detour']['ymax']
@@ -519,35 +569,36 @@ def ffc_keepout(P, f):
     return out[0].fuse(out[1:]).removeSplitter()
 
 
-def adapter_holder(L):
-    """printed cradle for the USB HDMI Adapter, in the adapter's frame (PCB top z = 0, port edge x = 0).
-    The board slides in from the port side until its inner edge meets the stops, then the flange keeps it in.
-    Prints standing on the stops' back (-x face down), no supports."""
-    P = L['P']; Q = L['cm4']; ad = PARTS['hdmi_ad']
-    top = Q['ad_drop']; W_, D_, pt = ad['w'], ad['d'], ad['pcb_t']
-    f = P['hold_fit']
-    xb = -D_ - f; x0 = xb - 2.5                 # stop face, back of the holder
-    x1 = -3.5                                   # end walls stop short of the case wall
-    zl = -pt - f; z0 = zl - 2.0                 # ledge top / bottom
-    ys, ye = -2.4, W_ + 1.7                     # outer ends (the back one at the deck's back edge)
-    add = [box(-17.0, ys, 5.0, -10.0, ye, top)]                      # bar with the two inserts, over the small parts
-    for a, b in ((ys, -f), (W_ + f, ye)):
-        add.append(box(x0, a, z0, x1, b, top))                       # end walls
-    for a, b in ((16.3, 19.3), (37.0, ye)):                          # stops: between the FFC connectors and beside them
-        add += [box(x0, a, z0, xb, b, top), box(x0, a, 5.0, -10.0, b, top)]
-        add.append(box(x0, a, z0, -19.5, b, zl))                     # ledge under the inner edge
-    add += [box(x0, ys, z0, x1, 1.4, zl), box(x0, W_ - 1.4, z0, x1, ye, zl),      # ledges under the short ends
-            box(x0, ys, z0, -12.0, 2.5, zl), box(x0, W_ - 4.0, z0, -12.0, ye, zl)]   # wider away from the solder bumps
-    # lips over the PCB (no parts there on the scan)
-    add += [box(x0, ys, f, -11.0, 1.3, 5.0), box(x0, W_ - 1.3, f, -11.0, ye, 5.0),
-            box(x0, 51.5, f, -18.0, ye, 5.0), box(x0, 16.3, f, -21.5, 19.3, 5.0)]
-    h = add[0].fuse(add[1:]).removeSplitter()
-    dia, dep = insert_of(P, 'M2.5')
-    cut = []
-    for y in P['hold_screw_y']:
-        x = P['hold_screw_x']
-        cut += [cyl(x, y, top - dep, top + 0.2, dia / 2), cyl(x, y, top - dep - P['relief_depth'], top, P['relief_m25'] / 2)]
-    return h.cut(cut).removeSplitter()
+def adapter_platform(L):
+    """printed platform on the case floor that the USB HDMI Adapter clips into, in the adapter's frame (PCB top z = 0,
+    port edge x = 0, y = 0 at the USB end).  Part of case_bottom.  The board goes in from above: the two hook arms at its
+    short ends spring out and snap over the PCB.  Stops behind its inner edge take the push of a plug; the deck's flange,
+    whose port cutouts are open at the bottom, slides down over the ports and takes the pull.
+    Solids reach well below the floor; the caller clips them.  Returns (solid, slots to cut)"""
+    P = L['P']; ad = PARTS['hdmi_ad']
+    W_, D_, pt = ad['w'], ad['d'], ad['pcb_t']
+    f = P['plat_fit']; wt = P['plat_wall']; deep = -60.0
+    zs = -pt                                    # support face = PCB underside (the hooks hold it down on it)
+    xi = -D_ - f                                # inner edge stop face
+    x1 = -4.2                                   # port-side end, short of the case wall
+    y0, y1 = 0.45, W_ - 0.45                    # body, a 0.6 slot in from each hook arm
+    sol = []
+    # body under the PCB, inward of the solder bumps by the ports (hollow: walls wt, top wt)
+    body = box(xi, y0, deep, -12.0, y1, zs)
+    body = body.cut(box(xi + wt, y0 + wt, deep - 1, -12.0 - wt, y1 - wt, zs - wt))
+    sol.append(body)
+    sol += [box(-12.0 - wt, y0, deep, x1, y0 + 1.0, zs), box(-12.0 - wt, y1 - 1.0, deep, x1, y1, zs)]   # rails under the short ends
+    # stops behind the inner edge, clear of the two ribbon cables (KEEPOUT_ffc_*)
+    for a_, b_ in ((y0, 2.0), (16.3, 19.3), (37.0, y1)):
+        sol.append(box(xi - P['plat_stop'], a_, deep, xi, b_, 2.0))
+    # hook arms: free-standing from the floor, a lip over each short end of the PCB (no parts there on the scan)
+    ha, (hx0, hx1), lip = P['plat_hook_t'], P['plat_hook_x'], P['plat_hook_lip']
+    for sg, ye in ((-1, -f), (+1, W_ + f)):
+        arm = box(hx0, min(ye, ye + sg * ha), deep, hx1, max(ye, ye + sg * ha), 1.9)
+        pts = [(ye, 0.1), (ye - sg * lip, 0.1), (ye - sg * lip, 0.5), (ye, 1.9), (ye, 0.1)]
+        tip = Part.Face(Part.makePolygon([V(hx0, y_, z_) for y_, z_ in pts])).extrude(V(hx1 - hx0, 0, 0))
+        sol += [arm, tip]
+    return sol[0].fuse(sol[1:]).removeSplitter()
 
 
 def describe(L):
@@ -594,6 +645,196 @@ def read_cached(path):
     return s
 
 
+def lightpipe_layout(L, P, T):
+    """where the light pipe sits: teeth square to the deck, each foot straight over its LED"""
+    bx, by = P['lp_led']; bt_ = L['batt']['t']
+    zf = bt_[2] + PARTS['batt']['boxes']['pcb'][5] + P['lp_led_gap']
+    leds = [T.l(bt_[0] + by, bt_[1] - (bx + (i - (P['lp_n'] - 1) / 2) * P['lp_pitch']), zf) for i in range(P['lp_n'])]
+    vs = sorted(p.y for p in leds)
+    vc = (vs[0] + vs[-1]) / 2
+    sa, ca = math.sin(T.a), math.cos(T.a); dw1 = L['deck']['w'][1]
+    L['lp'] = dict(u=bt_[0] + by, v=vc, teeth=[v - vc for v in vs],       # local frame: a = v - vc, b = u, w from the deck top
+                   foot=lambda a: (zf - M['zp0'] * L['s'] - (vc + a) * sa) / ca - dw1)
+    half = L['lp']['teeth'][-1] + P['lp_tooth'] / 2
+    if half + 3.6 > P['lp_slot'][0] / 2 + 1e-2:
+        L['notes'].append('light pipe: the LED row is too long for lp_slot (needs %.1f)' % (2 * half + 7.2))
+
+
+LP_BLOCK = 9.3      # holder: depth of the guide block below the deck top; the comb's links and ears start here
+LP_EAR = (1.9, 7.0)     # comb: ears outside the end teeth (width, height) that the holder's clips catch
+
+
+def lp_prism(L, pts, t):
+    """polygon in (a, w below/above the deck top) -> solid of thickness t across the row, in T"""
+    Q = L['lp']; w1 = L['deck']['w'][1]
+    p = [V(Q['u'] - t / 2, Q['v'] + a, w1 + w) for a, w in pts]
+    return Part.Face(Part.makePolygon(p + p[:1])).extrude(V(t, 0, 0))
+
+
+def lightpipe_comb_outline(L):
+    """acrylic comb as one closed outline (a, w): teeth up to the holder's top face with a rounded end above it, wider below the links, feet cut parallel
+    to the battery PCB, thin links between the teeth (little light crosses over), an ear on each end"""
+    P, Q = L['P'], L['lp']; h, hf = P['lp_tooth'] / 2, P['lp_foot'] / 2; top = P['lp_flange']
+    zl = -LP_BLOCK; link = 2.0; ew, eh = LP_EAR; ch = 1.0
+    T_ = Q['teeth']; up, dn = [], []
+    s = P['lp_dome']; R = (h * h + s * s) / (2 * s); b = math.asin(h / R); n = 12      # an arc through both corners, as short lines
+    arc = [(R * math.sin(b * (2 * k / n - 1)), top + s - R * (1 - math.cos(b * (2 * k / n - 1)))) for k in range(n + 1)]
+    for i, a in enumerate(T_):
+        up += [(a - h, zl)] + [(a + x, w) for x, w in arc] + [(a + h, zl)]
+        dn += [(a - hf, zl - eh)] if i == 0 else [(a - h, zl - link), (a - hf, zl - link - 2.0)]
+        dn += [(a - hf, Q['foot'](a - hf)), (a + hf, Q['foot'](a + hf))]
+        dn += [(a + hf, zl - eh)] if i == len(T_) - 1 else [(a + hf, zl - link - 2.0), (a + h, zl - link)]
+    x0, x1 = T_[0] - h - ew, T_[-1] + h + ew
+    return [(x0, zl - ch), (x0 + ch, zl)] + up + [(x1 - ch, zl), (x1, zl - ch), (x1, zl - eh)] + dn[::-1] + [(x0, zl - eh)]
+
+
+def grow_outline(pts, d):
+    """closed outline with every side moved out by d (sharp corners), for the laser's kerf"""
+    n = len(pts); ccw = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) > 0
+    out = []
+    for i in range(n):
+        (x0, y0), (x1, y1), (x2, y2) = pts[i - 1], pts[i], pts[(i + 1) % n]
+        l1, l2 = math.hypot(x1 - x0, y1 - y0), math.hypot(x2 - x1, y2 - y1); k = d if ccw else -d
+        n1, n2 = ((y1 - y0) / l1, -(x1 - x0) / l1), ((y2 - y1) / l2, -(x2 - x1) / l2)
+        m = 1 + n1[0] * n2[0] + n1[1] * n2[1]
+        out.append((x1 + k * (n1[0] + n2[0]) / m, y1 + k * (n1[1] + n2[1]) / m))
+    return out
+
+
+def lightpipe_holder(L):
+    """printed holder.  From above it snaps into the deck slot: an arm at each end, rooted at the bottom of the block, hooks
+    under the sheet, and a flange all round covers the slot.  Then the comb goes in from below until two clips catch under its
+    ears.  Prints lying on its long side, so the arms bend along the layers; the flange needs support under that side"""
+    P, Q = L['P'], L['lp']; f = P['lp_fit']; t = P['deck_t']
+    half = Q['teeth'][-1] + P['lp_tooth'] / 2
+    B = P['lp_slot'][1] - 2 * f                         # width across the row
+    top, z = P['lp_flange'], -LP_BLOCK
+    A = P['lp_slot'][0] / 2 - f                         # outer face of the arms
+    at, ct, ft = 0.85, 0.8, 0.9                         # thickness of arms, clips and the feet that carry both
+    bl = half + f + 1.0                                 # guide block half length; the arms need lp_hook of free travel outside it
+    r = lambda sg, a0, w0, a1, w1: lp_prism(L, [(sg * a0, w0), (sg * a1, w0), (sg * a1, w1), (sg * a0, w1)], B)
+    poly = lambda sg, pts: lp_prism(L, [(sg * a, w) for a, w in pts], B)
+    ov = P['lp_flange_over']; fl = P['lp_slot'][0] / 2 + ov
+    sol = [r(1, -bl, z, bl, top), lp_prism(L, [(-fl, 0), (fl, 0), (fl, top), (-fl, top)], P['lp_slot'][1] + 2 * ov)]
+    ei = half + LP_EAR[0] + f                           # clip's inner face
+    zb = z - LP_EAR[1] - 0.15                           # clip's catch face, under the ear
+    hk = -t - 0.1                                       # hook's catch face, under the sheet
+    ho, ci, g = A + P['lp_hook'], ei - P['lp_clip'], 0.4
+    for sg in (-1, 1):
+        sol += [r(sg, bl - 0.5, z, A, z + ft),          # foot
+                poly(sg, [(A - at - g, z + ft), (A, z + ft), (A, -0.3), (A - at, -0.3), (A - at, z + ft + g)]),      # arm
+                poly(sg, [(A - 0.1, hk), (ho, hk), (ho, hk - 0.5), (A - 0.1, hk - 4.0)]),                            # its hook
+                poly(sg, [(ei, z + 0.1), (ei + ct + g, z + 0.1), (ei + ct + g, z), (ei + ct, z - g), (ei + ct, zb - 1.3), (ei, zb - 1.3)]),   # clip
+                poly(sg, [(ei + 0.1, zb), (ci, zb), (ci, zb - 0.2), (ei + 0.1, zb - 1.3)])]                          # its lip
+    h = P['lp_tooth'] / 2 + f
+    win = [lp_prism(L, [(a - h, z - 1), (a + h, z - 1), (a + h, top + 1), (a - h, top + 1)], P['lp_t'] + 2 * P['lp_fit_t'])
+           for a in Q['teeth']]
+    w1 = L['deck']['w'][1]
+    for sa in (-1, 1):                                  # bevels past the slot's rounded corners, below the flange
+        for sb in (-1, 1):
+            c, b, e = Q['v'] + sa * A, Q['u'] + sb * B / 2, 0.3
+            q = [V(b + sb, c + sa, w1 + z - 1), V(b - sb * e, c + sa, w1 + z - 1), V(b - sb * e, c, w1 + z - 1), V(b, c - sa * e, w1 + z - 1), V(b + sb, c - sa * e, w1 + z - 1)]
+            win.append(Part.Face(Part.makePolygon([p + V(0, 0, hk - z + 1) for p in q + q[:1]])).extrude(V(0, 0, -hk)))
+    return sol[0].fuse(sol[1:]).cut(win).removeSplitter()
+
+
+def lightpipe_slot(L):
+    """cutter for the deck, in T"""
+    P, Q = L['P'], L['lp']; ln, wd, r = P['lp_slot']; w0 = L['deck']['w'][0]
+    b = Part.makeBox(wd, ln, 10, V(Q['u'] - wd / 2, Q['v'] - ln / 2, w0 - 5))
+    return b.makeFillet(r, [e for e in b.Edges if abs(e.Vertexes[0].Point.z - e.Vertexes[-1].Point.z) > 5])
+
+
+def write_bottom_halves(out):
+    """case_bottom cut across the middle of its width, as two extra STEPs for a printer too small for the whole part.
+    Run it through fresh_bottom_halves(): at the end of a full build the same cut gives an invalid right half (cause unknown)"""
+    shape = Part.read(os.path.join(out, 'case_bottom.step')); b = shape.BoundBox; xm = (b.XMin + b.XMax) / 2
+    for n, x0, x1 in (('left', b.XMin - 5, xm), ('right', xm, b.XMax + 5)):
+        h = shape.common(box(x0, b.YMin - 5, b.ZMin - 5, x1, b.YMax + 5, b.ZMax + 5))
+        if len(h.Solids) != 1 or not h.isValid():
+            raise RuntimeError('case_bottom_%s: %d solids, valid %s' % (n, len(h.Solids), h.isValid()))
+        h.Solids[0].exportStep(os.path.join(out, 'case_bottom_%s.step' % n))
+
+
+def fresh_bottom_halves():
+    """write_bottom_halves in a FreeCAD of its own"""
+    code = "import sys; sys.path.insert(0, %r); import build_case as W; W.write_bottom_halves(W.OUT); print('HALVES ' + 'OK')" % HERE
+    p = subprocess.run([os.path.join(App.getHomePath(), 'bin', 'freecadcmd'), '-c', code], timeout=300, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if b'HALVES OK' not in p.stdout:
+        raise RuntimeError('case bottom halves: ' + p.stdout.decode(errors='replace')[-500:])
+
+
+def back_panel(L):
+    """flat panel over the window in the back wall, drawn as seen from behind the case (h = -x, z): the outline with its three
+    screw tabs, the screw holes and the hexagons of the steel grille, all as ('L', p, q) and ('A', centre, r, a0, a1) loops"""
+    P, B, s, X = L['P'], M['back_panel'], L['s'], L['fx']; f = P['bp_fit']
+    x0, z0, x1, z1 = B['rect']; l, b, r_, t = -X(x1 * s) + f, z0 * s + f, -X(x0 * s) - f, z1 * s - f
+    R = B['tab_r'] * s * L['squeeze_f'] - f             # the width squeeze made two of the round recesses a little narrower
+    (cr, ct, cl) = [(-X(x * s), z * s) for x, z in B['screws']]       # right, top, left as seen from behind
+    kr, kt, kl = (math.sqrt(R * R - d * d) for d in (cr[0] - r_, ct[1] - t, l - cl[0]))
+    ar, at, al = math.atan2(kr, r_ - cr[0]), math.atan2(ct[1] - t, kt), math.atan2(kl, l - cl[0])
+    out = [('L', (l, b), (r_, b)), ('L', (r_, b), (r_, cr[1] - kr)), ('A', cr, R, -ar, ar), ('L', (r_, cr[1] + kr), (r_, t)),
+           ('L', (r_, t), (ct[0] + kt, t)), ('A', ct, R, -at, math.pi + at), ('L', (ct[0] - kt, t), (l, t)),
+           ('L', (l, t), (l, cl[1] + kl)), ('A', cl, R, al, 2 * math.pi - al), ('L', (l, cl[1] - kl), (l, b))]
+    x0, z0, x1, z1 = B['win']; w0, w1 = -X(x1 * s), -X(x0 * s); v0, v1 = z0 * s, z1 * s
+    af, web = P['bp_hex']; p = af + web; rh = af / math.sqrt(3); dv = p * math.sqrt(3) / 2
+    rows = int((v1 - v0 - 2 * rh) // dv) + 1; n = int((w1 - w0 - af) // p) + 1
+    hexes = []
+    for j in range(rows):
+        k = n - (j % 2)                                 # every other row one shorter: symmetric
+        for i in range(k):
+            c = ((w0 + w1) / 2 + (i - (k - 1) / 2) * p, (v0 + v1) / 2 + (j - (rows - 1) / 2) * dv)
+            q = [(c[0] + rh * math.cos(math.radians(60 * m + 30)), c[1] + rh * math.sin(math.radians(60 * m + 30))) for m in range(6)]
+            hexes.append([('L', a, e) for a, e in zip(q, q[1:] + q[:1])])
+    return dict(outline=out, screws=[cr, ct, cl], hexes=hexes)
+
+
+def back_panel_shape(L, grille, t):
+    """the panel in the case, its inner face on the screw tabs"""
+    B = back_panel(L); y = M['back_panel']['tab_y'] * L['s']; q = lambda p: V(-p[0], y, p[1])
+
+    def wire(loop):
+        es = []
+        for e in loop:
+            if e[0] == 'L':
+                es.append(Part.makeLine(q(e[1]), q(e[2])))
+            else:
+                _, c, r_, a0, a1 = e
+                es.append(Part.Arc(*[q((c[0] + r_ * math.cos(a), c[1] + r_ * math.sin(a))) for a in (a0, (a0 + a1) / 2, a1)]).toShape())
+        return Part.Wire(es)
+    sh = Part.Face(wire(B['outline'])).extrude(V(0, t, 0))
+    cut = [Part.makeCylinder(L['P']['bp_hole'] / 2, t + 2, V(-c[0], y - 1, c[1]), V(0, 1, 0)) for c in B['screws']]
+    if grille:
+        cut += [Part.Face(wire(h)).extrude(V(0, t + 2, 0)).translated(V(0, -1, 0)) for h in B['hexes']]
+    sh = sh.cut(cut)
+    return sh.Solids[0] if len(sh.Solids) == 1 else sh
+
+
+def write_back_panel_dxf(L, path, grille):
+    B = back_panel(L); loops = [B['outline']] + (B['hexes'] if grille else [])
+    pts = [p for e in B['outline'] for p in (e[1:] if e[0] == 'L' else [(e[1][0] + e[2] * math.cos(a), e[1][1] + e[2] * math.sin(a))
+                                            for a in [e[3] + (e[4] - e[3]) * i / 180 for i in range(181)]])]
+    ox, oy = min(p[0] for p in pts), min(p[1] for p in pts); ents = []
+    for e in (e for loop in loops for e in loop):
+        if e[0] == 'L':
+            ents.append('0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (e[1][0] - ox, e[1][1] - oy, e[2][0] - ox, e[2][1] - oy))
+        else:
+            ents.append('0\nARC\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n50\n%.4f\n51\n%.4f\n'
+                        % (e[1][0] - ox, e[1][1] - oy, e[2], math.degrees(e[3]) % 360, math.degrees(e[4]) % 360))
+    for c in B['screws']:
+        ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (c[0] - ox, c[1] - oy, L['P']['bp_hole'] / 2))
+    write_dxf(path, ents)
+
+
+def write_outline_dxf(pts, path):
+    """R12 DXF of one closed outline, or a list of them, in mm, moved to the origin"""
+    lines = pts if isinstance(pts[0], list) else [pts]
+    ox, oy = min(p[0] for l in lines for p in l), min(p[1] for l in lines for p in l)
+    ents = ['0\nLINE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n' % (a[0] - ox, a[1] - oy, b[0] - ox, b[1] - oy)
+            for l in lines for a, b in zip(l, l[1:] + l[:1])]
+    write_dxf(path, ents)
+
+
 def ray(shape, p0, p1):
     """solid segments along p0->p1 as (d0, d1) distances from p0"""
     c = shape.common(Part.makeLine(p0, p1))
@@ -615,6 +856,48 @@ def cyl(x, y, z0, z1, r):
 
 def cylx(r, x0, x1, y, z):
     return Part.makeCylinder(r, x1 - x0, V(x0, y, z), V(1, 0, 0))
+
+
+def old_features(L):
+    """features of your case that this build has no use for: (solids to cut, solids to fill)"""
+    s, X, W_ = L['s'], L['fx'], M['width']
+    x0, x1, y0, y1, z0, z1 = M['ledge_side_cut']
+    b = lambda xa, xb: box(X(xa * s), y0 * s, z0 * s, X(xb * s), y1 * s, z1 * s)
+    cut = [b(x0, x1), b(W_ - x1, W_ - x0)]
+    x0, x1, y0, y1, zt, ch = M['old_blades']                 # they stand on the wall's 45 deg foot: put that back
+    xw, fl = X((W_ - x0) * s), L['floor']
+    cut.append(box(X((W_ - x1) * s), y0 * s, fl, xw, y1 * s, zt * s + 0.5))
+    pts = [V(xw - ch * s, y0 * s, fl), V(xw, y0 * s, fl), V(xw, y0 * s, fl + ch * s)]
+    fill = [Part.Face(Part.makePolygon(pts + pts[:1])).extrude(V(0, (y1 - y0) * s, 0))]
+    x0, x1, y0, y1, z0, z1 = M['old_recess']                 # flush with the wall's inside; the hole up to the outside engraving
+    fill.append(box(X((W_ - x1) * s), y0 * s, z0 * s, X((W_ - x0) * s), y1 * s, z1 * s))
+    y, z, r = M['old_hole']
+    fill.append(cylx(r * s, X((W_ - x0) * s) - 0.5, L['width'] - 0.25, y * s, z * s))
+    return cut, fill
+
+
+def corner_outside(base, sg, L):
+    """everything outside the bevelled front corner of the case (1.5 mm inside its outer face), for the column that stands in it"""
+    best = None
+    for f in base.Faces:
+        if isinstance(f.Surface, Part.Plane) and f.BoundBox.YMax < -150 * L['s'] and (f.CenterOfMass.x < L['cx']) == (sg > 0):
+            n = f.normalAt(0, 0)
+            if n.z < -0.3 and n.x * sg < -0.3 and n.y < -0.3 and (best is None or f.Area > best[0].Area):
+                best = (f, n)
+    f, n = best
+    return Part.makeBox(200, 200, 60, V(-100, -100, 0)).transformed(App.Placement(f.CenterOfMass - n * 1.5, App.Rotation(V(0, 0, 1), n)).toMatrix())
+
+
+def rear_gusset(L):
+    """45 deg wedge from the left wall up to your rear ledge, above the battery board and in front of its barrel jack"""
+    T, xl, s = L['T'], L['xl'], L['s']
+    x1 = L['fx'](12.0 * s) - 0.2                              # the ledge's inner edge; its front corner is cut off at 45 deg
+    zu = lambda y: M['zp0'] * s + M['k'] * y - 8.0            # just inside the ledge's sloping underside
+    faces = []
+    for y, x in ((-45.8, x1 - 5.8), (-40.0, x1), (-21.0, x1)):
+        p = [V(xl - 0.5, y, zu(y)), V(x, y, zu(y)), V(xl, y, zu(y) - (x - xl)), V(xl - 0.5, y, zu(y) - (x - xl))]
+        faces.append(Part.makePolygon(p + p[:1]))
+    return Part.makeLoft(faces, True, True)
 
 
 def insert_of(P, thread):
@@ -673,15 +956,15 @@ def width_room(base, top, L0):
     room = {}
     room['lid: panel + bezel screws'] = ((M['lid_wall'][1] - M['lid_wall'][0]) * s
                                          - (PARTS['panel']['long'] + 2 * P['panel_gap'] + 2 * 8.0))
-    if P['host'] == 'cm4':   # battery, post, daughterboard, USB-C plug, carrier, FFC gap, adapter (partly in the wall)
+    if P['host'] == 'cm4':   # battery, post, USB-C plug, carrier, FFC gap, adapter (partly in the wall)
         C = PARTS['cm4']; ad = PARTS['hdmi_ad']
         in_wall = (L0['width'] - L0['xr']) - P['flange_inset'] - P['deck_t'] - P['ad_edge_gap']
-        room['back row: battery, daughterboard, CM4 carrier + adapter'] = (L0['xr'] - L0['xl']) - (
-            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + P['usbc_plug_ko']
+        room['back row: battery, post, CM4 carrier + adapter'] = (L0['xr'] - L0['xl']) - (
+            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['usbc_plug_ko']
             + (C['boxes']['pcb'][3] - C['dwg_boxes']['usb_c'][0]) + P['ffc_gap'] + ad['d'] - in_wall)
     else:
-        room['back row: battery, daughterboard, Pi + deck posts'] = (L0['xr'] - L0['xl']) - (
-            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['db_w'] + 10 + P['pi_w'] + P['pi_side_gap'])
+        room['back row: battery, Pi + deck posts'] = (L0['xr'] - L0['xl']) - (
+            P['batt_side_gap'] + PARTS['batt']['d'] + 10 + P['pi_w'] + P['pi_side_gap'])
 
     def side_margin(u_half, v, w):
         out = []
@@ -726,11 +1009,15 @@ def run(export=True, check=True, **over):
     if G:
         G.ActiveDocument = G.getDocument(DOC_NAME)
 
+    colors = {}
+
     def feat(name, shape, color=None, transp=0, grp=None, place=None):
         o = doc.addObject('Part::Feature', name)
         o.Shape = shape
         if place is not None:
             o.Placement = place
+        if color:
+            colors[name] = (color, transp)
         if G and color:
             o.ViewObject.ShapeColor = color
             o.ViewObject.Transparency = transp
@@ -800,7 +1087,6 @@ def run(export=True, check=True, **over):
     if P['host'] == 'pi4':
         feat('PLACEHOLDER_raspberry_pi', box(pb[0], pb[1], pb[2], pb[3], pb[4], pb[2] + P['pi_pcb_t']).fuse(
             box(pb[0] + 2, pb[1] + 2, pb[2] + P['pi_pcb_t'], pb[3], pb[4] - 2, pb[5])), (0.2, 0.6, 0.2), 60, bottom)
-    feat('PLACEHOLDER_kb_daughterboard', box(*L['db_box']), (0.1, 0.75, 0.8), 40, bottom)
     if P['host'] == 'cm4':
         step('placing the CM4 carrier and the USB HDMI Adapter')
         cm4_build(L, P, T, feat, bottom)
@@ -856,6 +1142,9 @@ def run(export=True, check=True, **over):
         rr = b['od'] / 2
         c = T.shape(Part.makeCylinder(rr, 80, V(b['u'], b['v'], b['w1'] - 80))).common(floor_clip)
         solids.append(c)
+        if b.get('foot'):
+            fod, fdr = b['foot']
+            solids.append(T.shape(Part.makeCylinder(fod / 2, 80, V(b['u'], b['v'], b['w1'] - fdr - 80))).common(floor_clip))
         if b.get('bottom_screw'):   # screw comes up through the floor into the standoff
             wh = b['w_head']
             cuts += [T.shape(Part.makeCylinder(P['relief_m25'] / 2, b['w1'] - wh + 2, V(b['u'], b['v'], wh - 1))),
@@ -870,18 +1159,23 @@ def run(export=True, check=True, **over):
         cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(b['u'], b['v'], b['w1'] - dep))),
                  T.shape(Part.makeCylinder(rel / 2, dep + P['relief_depth'], V(b['u'], b['v'], b['w1'] - dep - P['relief_depth'])))]
     dw0 = L['deck']['w'][0]
-    for r_ in L['deck_ribs']:      # deck supports on the walls: on your ledges, beside the detour, over battery/Pi
+    for r_ in L['deck_ribs']:      # deck supports on the walls
         u0 = r_['u'] - r_['sg'] * 1.0; u1 = r_['u'] + r_['sg'] * r_['ext']
         w0 = r_['w0'] if r_['w0'] is not None else dw0 - 80
         blk = T.shape(Part.makeBox(abs(u1 - u0), 10.0, dw0 - w0, V(min(u0, u1), r_['v'] - 5.0, w0)))
         if r_['w0'] is None:
-            blk = blk.common(floor_clip)
+            blk = blk.common(box(-50, -400, 2.0, 500, 50, 200))     # not down to 0.6: it would come out of the bevel under the wall
+            if r_.get('corner'):
+                blk = blk.cut(corner_outside(base, r_['sg'], L))
         solids.append(blk)
         uc = r_['u'] + r_['sg'] * (r_.get('hole_in') or P['side_screw_in'])
         dia, dep = insert_of(P, 'M2.5')
         cuts += [T.shape(Part.makeCylinder(dia / 2, dep + 0.2, V(uc, r_['v'], dw0 - dep))),
                  T.shape(Part.makeCylinder(P['relief_m25'] / 2, dep + P['relief_depth'], V(uc, r_['v'], dw0 - dep - P['relief_depth'])))]
         L['deck_posts'] = L['deck_posts'] + [(uc, r_['v'])]
+        if r_.get('gusset'):
+            solids.append(rear_gusset(L))
+    solids.append(box(L['batt_corner'][0], L['batt_corner'][1], 0.6, L['batt_corner'][2], L['batt_corner'][3], L['batt']['t'][2]))
     if P['host'] == 'cm4':   # opening in the right wall that the deck flange drops into
         Q = L['cm4']; tv0, tv1 = Q['tab_v']; sc = P['slot_clear']
         u_s = L['xr'] - 1.0
@@ -892,10 +1186,18 @@ def run(export=True, check=True, **over):
         cuts.append(T.shape(Part.makeBox(u_s + 0.5 - u_l, tv1 - tv0 + 2 * sc, 20 - (Q['w_fb'] - sc), V(u_l, tv0 - sc, Q['w_fb'] - sc))))
     pl = L['plug']
     cuts.append(Part.makeCylinder(P['plug_hole_d'] / 2, 12 * s, V(pl['x'], L['yb'] - 2, pl['z']), V(0, 1, 0)))
-    nb = base.cut(ko).fuse(solids).cut(cuts)
+    old_cut, old_fill = old_features(L)
+    nb = base.cut(ko + old_cut).fuse(solids + old_fill).cut(cuts)
+    if P['host'] == 'cm4':   # the adapter's platform, after the wall/ledge cuts (it stands under them)
+        Q = L['cm4']
+        pf = adapter_platform(L); pf.transformShape(T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])).toMatrix())
+        pf = pf.common(box(-50, -400, floor - 0.5, 500, 50, 200))
+        L['platform'] = pf
+        nb = nb.fuse(pf)
     nb = redrill_pins(nb, s, P['keep_pin_d']).removeSplitter()
     doc.removeObject(ref_b.Name)
     case_bottom = feat('case_bottom', nb, (0.25, 0.25, 0.27), 0, bottom)
+    feat('back_panel', back_panel_shape(L, True, P['bp_t']), (0.55, 0.57, 0.6), 0, bottom)
     step('base done')
 
     # ---------------- lower deck (flat sheet in T), shaped to the inner walls at its height
@@ -926,15 +1228,27 @@ def run(export=True, check=True, **over):
     deck_l = er.removeSplitter()
     if len(deck_l.Solids) > 1:
         deck_l = max(deck_l.Solids, key=lambda x: x.Volume)
-    extra_holes = L['cm4']['deck_holes'] + L['cm4']['holder_holes'] if P['host'] == 'cm4' else []
+    # the wall tops dip up to 0.25 below the deck's top at the front corners: without this the sheet keeps a thin skin over them
+    under = max((f_ for f_ in deck_l.Faces if abs(f_.CenterOfMass.z - dw0) < 1e-4 and abs(f_.normalAt(0, 0).z) > 0.999), key=lambda f_: f_.Area)
+    deck_l = deck_l.common(Part.Face(under.OuterWire).extrude(V(0, 0, dw1 - dw0))).removeSplitter()
     deck_l = deck_l.cut([Part.makeBox(h[2] - h[0], h[3] - h[1], 10, V(h[0], h[1], dw0 - 5)) for h in L['deck']['holes']] +
-                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts'] + extra_holes])
+                        [Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, dw0 - 5)) for u_, v_ in L['deck_posts']] +
+                        ([lightpipe_slot(L)] if P['lp'] else []) + ([power_pipe.slot(L)] if P['pb'] else []))
     deck_flat, bend_lines = deck_l, []
     if P['host'] == 'cm4':
         deck_l, deck_flat, bend_lines = deck_flange(L, P, deck_l)
-    deck_l = deck_l.cut([csk(P, u_, v_, dw1, -1) for u_, v_ in L['deck_posts'] + extra_holes])   # drill press, not in the DXF
-    L['n_deck_screws'] = len(L['deck_posts'] + extra_holes)
+    L['n_deck_screws'] = len(L['deck_posts'])
     deck_plate = feat('deck_plate', T.shape(deck_l), (0.55, 0.45, 0.20), 0, bottom)
+    if P['lp']:
+        lp_h = lightpipe_holder(L); lp_c = lp_prism(L, lightpipe_comb_outline(L), P['lp_t'])
+        feat('lightpipe_holder', T.shape(lp_h), (0.15, 0.15, 0.15), 0, bottom)
+        feat('lightpipe_comb', T.shape(lp_c), (0.6, 0.9, 1.0), 50, bottom)
+    if P['pb']:
+        pb_h = power_pipe.holder(L); pb_o = power_pipe.outlines(L)
+        feat('power_holder', T.shape(pb_h), (0.15, 0.15, 0.15), 0, bottom)
+        for n, o in zip(('power_button', 'power_led_pipe'), pb_o):
+            feat(n, T.shape(power_pipe.prism(L, o, P['lp_t'])), (0.6, 0.9, 1.0), 50, bottom)
+        feat('power_switch', power_pipe.switch(L, PARTS['batt']['boxes']['pcb'][5]), (0.1, 0.45, 0.8), 0, bottom)
     step('deck done', fit=True)
 
     # ---------------- lid: ledge out, bezel pocket, bosses, Modos cut-outs
@@ -988,8 +1302,7 @@ def run(export=True, check=True, **over):
     bez = Part.makeBox(br[2] - br[0], br[3] - br[1], bw1 - bw0, V(br[0], br[1], bw0))
     w_ = L['window']
     bez = bez.cut(Part.makeBox(w_[2] - w_[0], w_[3] - w_[1], 10, V(w_[0], w_[1], bw0 - 5)))
-    bez = bez.cut([Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']] +
-                  [csk(P, u_, v_, bw0, +1) for u_, v_ in L['bezel_screws']])       # countersunk on the outside (facing the keys)
+    bez = bez.cut([Part.makeCylinder(P['relief_m25'] / 2, 10, V(u_, v_, bw0 - 5)) for u_, v_ in L['bezel_screws']])       # plain holes: the heads sit on the steel
     bezel_local = bez
     bezel = feat('lid_bezel', T.shape(bez), (0.15, 0.30, 0.15), 0, lid)
     step('lid done', fit=True)
@@ -1003,24 +1316,58 @@ def run(export=True, check=True, **over):
         os.makedirs(OUT, exist_ok=True)
         for o, n in ((case_bottom, 'case_bottom'), (case_top, 'case_top'), (bezel, 'lid_bezel')):
             o.Shape.exportStep(os.path.join(OUT, n + '.step'))
-            o.Shape.exportStl(os.path.join(OUT, n + '.stl'))
+            write_stl(o.Shape, os.path.join(OUT, n + '.stl'))
+        for n, g, t in (('back_panel_hex', True, P['bp_t']), ('back_panel_mesh', False, 0.5)):     # the mesh is drawn 0.5 thick
+            back_panel_shape(L, g, t).exportStep(os.path.join(OUT, n + '.step'))
+            write_back_panel_dxf(L, os.path.join(OUT, n + '.dxf'), g)
+        bottom_diagram.write(L, case_bottom.Shape, {o.Name: o.Shape.BoundBox for o in doc.Objects if o.isDerivedFrom('Part::Feature')},
+                             os.path.join(OUT, 'bottom_hardware.pdf'))
         write_bezel_dxf(L, os.path.join(OUT, 'bezel.dxf'))
-        if P['host'] == 'cm4':      # holder as it prints (stops' back on the bed), and the flange strip for a printed fit test
-            hp = L['cm4']['holder_shape'].copy(); hp.rotate(V(0, 0, 0), V(0, 1, 0), -90)
-            bb = hp.BoundBox; hp.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
+        if P['host'] == 'cm4':      # platform on a scrap of floor, and the flange strip, for a printed fit test
             Q = L['cm4']
+            pb = L['platform'].BoundBox
+            hp = L['platform'].fuse(box(pb.XMin - 2, pb.YMin - 2, floor - 1.5, pb.XMax + 0.5, pb.YMax + 2, floor)).removeSplitter()
             strip = deck_l.common(box(Q['u_ao'] - 24.0, Q['tab_v'][0], -60, 400, Q['tab_v'][1], 10))
-            for shp, n in ((hp, 'hdmi_adapter_holder'), (strip, 'flange_testfit')):
-                shp.exportStep(os.path.join(OUT, n + '.step')); shp.exportStl(os.path.join(OUT, n + '.stl'))
+            for shp, n in ((hp, 'adapter_platform_testfit'), (strip, 'flange_testfit')):
+                shp.exportStep(os.path.join(OUT, n + '.step')); write_stl(shp, os.path.join(OUT, n + '.stl'))
+        if P['lp']:
+            pr = lp_h.copy(); pr.rotate(V(0, 0, 0), V(0, 1, 0), 90)     # lying on its long side, as printed
+            bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
+            pr.exportStep(os.path.join(OUT, 'lightpipe_holder.step')); write_stl(pr, os.path.join(OUT, 'lightpipe_holder.stl'))
+            comb = grow_outline(lightpipe_comb_outline(L), P['lp_kerf'] / 2)
+            write_outline_dxf(comb, os.path.join(OUT, 'lightpipe_comb.dxf'))
+            write_svg(os.path.join(OUT, 'lightpipe_comb.svg'), comb)
+        if P['pb']:
+            pr = pb_h.copy(); pr.rotate(V(0, 0, 0), V(0, 1, 0), 90)     # on its long side, as printed
+            bb = pr.BoundBox; pr.translate(V(-bb.XMin, -bb.YMin, -bb.ZMin))
+            pr.exportStep(os.path.join(OUT, 'power_holder.step')); write_stl(pr, os.path.join(OUT, 'power_holder.stl'))
+            cut, x = [], 0.0
+            for o in pb_o:                              # the two pieces side by side, 3 mm apart, feet down
+                o = grow_outline(o, P['lp_kerf'] / 2); x0, y0 = min(p[0] for p in o), min(p[1] for p in o)
+                cut.append([(a - x0 + x, w - y0) for a, w in o]); x = max(p[0] for p in cut[-1]) + 3.0
+            write_outline_dxf(cut, os.path.join(OUT, 'power_pipes.dxf')); write_svg(os.path.join(OUT, 'power_pipes.svg'), cut)
         deck_plate.Shape.exportStep(os.path.join(OUT, 'deck_plate.step'))
-        write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'), bend_lines)   # flat pattern + bend lines
+        write_face_dxf(deck_flat, dw0, os.path.join(OUT, 'deck_plate.dxf'))   # flat pattern, cuts only (bend position: report.md)
+        fcstd, asm = os.path.join(HERE, DOC_NAME + '.FCStd'), os.path.join(OUT, 'inktop_assembly.step')
+        doc.Meta = dict(doc.Meta, colors=json.dumps(colors))
         try:
+            if G:
+                color_model.prepare(); color_model.apply(doc)
+                import ImportGui
+                ImportGui.export([bottom, lid], asm)
+                doc.saveAs(fcstd)
+            else:                       # colours need the GUI: a windowless FreeCAD adds them to the saved file
+                doc.saveAs(fcstd)
+                for n in color_model.run(fcstd, asm):
+                    step('colours: ' + n)
+        except Exception as e:          # grey, but complete
+            step('COLOURS FAILED, the model is saved without them: %s' % e)
             import Import
-            Import.export([bottom, lid], os.path.join(OUT, 'inktop_assembly.step'))
-        except Exception as e:
-            App.Console.PrintWarning('assembly export failed: %s\n' % e)
-        doc.saveAs(os.path.join(HERE, DOC_NAME + '.FCStd'))
+            Import.export([bottom, lid], asm)
+            if G:
+                doc.saveAs(fcstd)
         write_report(L)
+        fresh_bottom_halves()
         step('exported to %s' % OUT)
     step('build took %.0f s' % (time.time() - t0), fit=True)
     if check:
@@ -1073,9 +1420,8 @@ def cm4_top(P):
 
 
 def cm4_build(L, P, T, feat, grp):
-    """carrier + adapter + standoffs + cable keep-outs as document objects (host='cm4')"""
+    """carrier + adapter + cable keep-outs as document objects (host='cm4')"""
     Q = L['cm4']; C = PARTS['cm4']; ad = PARTS['hdmi_ad']
-    dw0 = L['deck']['w'][0]
     pl = T.place(Q['t'])
     parts_ = cm4_parts(P, Q['hs'])
     for key, name, col, tr in (('carrier', 'cm4_carrier', (0.1, 0.45, 0.2), 0), ('carrier_dwg', 'cm4_carrier_dwg', (0.1, 0.6, 0.3), 40),
@@ -1090,15 +1436,6 @@ def cm4_build(L, P, T, feat, grp):
     feat('gap_pad', box(hx - hl / 2, hy - hw_ / 2, z0, hx + hl / 2, hy + hw_ / 2, z0 + Q['pad_built']), (0.6, 0.6, 0.9), 40, grp, pl)
     # USB HDMI Adapter (measured), in line with the carrier, ports through the flange
     feat('hdmi_adapter', read_cached(os.path.join(STEP_DIR, ad['file'])), (0.2, 0.4, 0.8), 0, grp, T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])))
-    # M2.5 F-F hex standoffs for the carrier (4), deck underside down to the board
-    hold = adapter_holder(L); Q['holder_shape'] = hold
-    feat('hdmi_adapter_holder', hold, (0.9, 0.45, 0.1), 0, grp, T.place((Q['u_ao'], Q['ad_v'][0], Q['ad_pcb_top'])))
-    af = P['standoff_af']; rr = af / math.sqrt(3)
-    def hexo(u, v, w0, h):
-        pts = [V(u + rr * math.cos(math.radians(30 + 60 * k)), v + rr * math.sin(math.radians(30 + 60 * k)), w0) for k in range(7)]
-        return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, h))
-    hw = [hexo(u, v, dw0 - Q['standoff'], Q['standoff']) for u, v in Q['deck_holes']]
-    feat('hw_cm4_standoffs', T.shape(Part.makeCompound(hw)), (0.85, 0.7, 0.3), 0, grp)
     # lowest point of the carrier (its Shape carries its Placement; the Bottom part is unplaced)
     L['cm4_low_z'] = min(o.Shape.BoundBox.ZMin for o in grp.Group if o.Name in ('cm4_carrier', 'cm4_carrier_dwg', 'cm4_m2'))
     for name, shp in cm4_keepouts(L, P, T).items():
@@ -1107,31 +1444,29 @@ def cm4_build(L, P, T, feat, grp):
 
 def cm4_keepouts(L, P, T):
     """cable routes kept free (no cable modelling): 5 V battery -> carrier USB-C, internal USB pigtails from the
-    desoldered USB-A pads (bottom side) to the keyboard daughterboard and toward the hinge (Glider, lid cabling on hold)"""
+    desoldered USB-A pads (bottom side) down for the keyboard and toward the hinge (Glider, lid cabling on hold)"""
     Q = L['cm4']; C = PARTS['cm4']; bt = PARTS['batt']['boxes']
     u0, v0, wp = Q['t']; pb = wp - C['pcb_t']
     out = {}
-    # 5 V: from the battery board's USB-A 1 (its +X end, under the PCB) up over the daughterboard to the USB-C plug
+    # 5 V: from the battery board's USB-A 1 (its +X end, under the PCB) up and across to the USB-C plug
     bb = L['yb'] - L['P']['batt_back_gap']
     y0, y1 = bb - bt['usb_a_1'][3] - 1.0, bb - bt['usb_a_1'][0] + 1.0
     bz = L['batt']['t'][2]
-    dbx1, dbz1 = L['db_box'][3], L['db_box'][5]
+    z5 = L['floor'] + L['P']['cable_5v_up']
     xr0 = Q['usbc_left'] - P['usbc_plug_ko']
     ub = C['dwg_boxes']['usb_c']
     pv0, pv1 = v0 + ub[1] - 2.0, v0 + ub[4] + 2.0
     plug_z = T.g(xr0, (pv0 + pv1) / 2, wp + ub[5] + 2.0).z
     py0 = min(T.g(0, pv0, wp).y, y0); py1 = max(T.g(0, pv1, wp).y, y0 + 8.0)   # stays in front of the hinge shelf
     out['KEEPOUT_5v'] = Part.makeCompound([
-        box(L['batt_right'], y0, bz + bt['usb_a_1'][2], L['batt_right'] + 10.0, y1, dbz1 + 6.5),     # up-angle plug / pigtail
-        box(L['batt_right'], y0, dbz1 + 0.5, xr0 + 8.0, y1, dbz1 + 6.5),                            # over the daughterboard
-        box(xr0, py0, dbz1 + 0.5, xr0 + 8.0, py1, plug_z),                                           # riser to the plug
+        box(L['batt_right'], y0, bz + bt['usb_a_1'][2], L['batt_right'] + 10.0, y1, z5 + 6.0),     # up-angle plug / pigtail
+        box(L['batt_right'], y0, z5, xr0 + 8.0, y1, z5 + 6.0),                            # across, clear of the floor
+        box(xr0, py0, z5, xr0 + 8.0, py1, plug_z),                                           # riser to the plug
         T.shape(Part.makeBox(P['usbc_plug_ko'], pv1 - pv0, ub[5] + 4.0, V(xr0, pv0, wp - 2.0)))])   # right-angle USB-C plug
     # USB pigtails: wires leave the bottom side between the M.2 socket and H2, below the M.2 envelope
     ux0, ux1 = u0 - 9.5, u0 - 1.0
     w_low = pb - (P['m2_h'] + 1.0)
-    out['KEEPOUT_usb_kb'] = Part.makeCompound([
-        T.shape(Part.makeBox(ux1 - ux0, 15.0, pb - (w_low - 5.0), V(ux0, v0 + 20.0, w_low - 5.0))),
-        T.shape(Part.makeBox(ux1 - (dbx1 - 8.0), 8.0, 5.0, V(dbx1 - 8.0, v0 + 22.0, w_low - 5.0)))])
+    out['KEEPOUT_usb_kb'] = T.shape(Part.makeBox(ux1 - ux0, 15.0, pb - (w_low - 5.0), V(ux0, v0 + 20.0, w_low - 5.0)))
     for n, f in Q['ffc'].items():
         out['KEEPOUT_ffc_' + ('hdmi' if 'HDMI' in n else 'usb')] = T.shape(ffc_keepout(P, f))
     out['KEEPOUT_usb_glider'] = T.shape(Part.makeBox(ux1 - ux0, Q['v_back'] - (v0 + 35.0), 6.0, V(ux0, v0 + 35.0, pb - 6.0)))
@@ -1150,13 +1485,13 @@ def deck_flange(L, P, deck_l):
         Part.makeCylinder(r, tl, V(uc, tv0, dw0 - r), V(0, 1, 0))).common(Part.makeBox(r + t + 1, tl, r + t + 1, V(uc, tv0, dw0 - r)))
     fl = Part.makeBox(t, tl, w_bt - w_fb, V(uo - t, tv0, w_fb))
     relief = [Part.makeBox(uo + 1 - (uc - 0.5), t, (dw1 + 1) - (w_bt - 0.5), V(uc - 0.5, v_, w_bt - 0.5)) for v_ in (tv0, tv1 - t)]
-    ports = [Part.makeBox(t + 2, c[2] - c[0], c[3] - c[1], V(uo - t - 1, c[0], c[1])) for c in Q['cuts']]
+    ports = [Part.makeBox(t + 2, c[2] - c[0], c[3] - (w_fb - 1), V(uo - t - 1, c[0], w_fb - 1)) for c in Q['cuts']]   # open at the bottom
     formed = deck_l.fuse([tab, bend, fl]).cut(relief + ports).removeSplitter()
     # flat pattern: the flange unrolled outward (+u); bend allowance BA = pi/2 (r + K t)
     uf = uc + BA                                      # flange flat starts here
     ftab = Part.makeBox(uf + (w_bt - w_fb) - u_m, tl, t, V(u_m, tv0, dw0))
     frel = [Part.makeBox(BA + 1.0, t, t + 2, V(uc - 0.5, v_, dw0 - 1)) for v_ in (tv0, tv1 - t)]
-    fports = [Part.makeBox(c[3] - c[1], c[2] - c[0], t + 2, V(uf + (w_bt - c[3]), c[0], dw0 - 1)) for c in Q['cuts']]
+    fports = [Part.makeBox(c[3] - (w_fb - 1), c[2] - c[0], t + 2, V(uf + (w_bt - c[3]), c[0], dw0 - 1)) for c in Q['cuts']]
     flat = deck_l.fuse(ftab).cut(frel + fports).removeSplitter()
     Q['flat_extent'] = uf + (w_bt - w_fb)
     lines = [('BEND_DOWN_90_R%.1f' % r, uc + BA / 2, tv0, uc + BA / 2, tv1),
@@ -1182,7 +1517,7 @@ def write_face_dxf(shape_local, w, path, extra=()):
     for lay, u0_, v0_, u1_, v1_ in extra:
         ents.append('0\nLINE\n8\n%s\n62\n1\n10\n%.4f\n20\n%.4f\n30\n0\n11\n%.4f\n21\n%.4f\n31\n0\n'
                     % (lay, u0_ - ox, v0_ - oy, u1_ - ox, v1_ - oy))
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, ents)
 
 
 def write_bezel_dxf(L, path):
@@ -1198,14 +1533,14 @@ def write_bezel_dxf(L, path):
     rect(*br); rect(*w)
     for (u, v) in L['bezel_screws']:
         ents.append('0\nCIRCLE\n8\n0\n10\n%.4f\n20\n%.4f\n30\n0\n40\n%.4f\n' % (u - ox, v - oy, L['P']['relief_m25'] / 2))
-    open(path, 'w', encoding='utf-8').write('0\nSECTION\n2\nENTITIES\n' + ''.join(ents) + '0\nENDSEC\n0\nEOF\n')
+    write_dxf(path, ents)
 
 
 def cm4_report(L):
     Q = L['cm4']; P = L['P']; C = PARTS['cm4']; t = P['deck_t']; ad = PARTS['hdmi_ad']
     hl, hw_, hh = Q['hs']
     T = L['T']; u0, v0, wp = Q['t']
-    out = ['', '## CM4 carrier (Waveshare CM4-IO-BASE-A), hung under the deck', '',
+    out = ['', '## CM4 carrier (Waveshare CM4-IO-BASE-A), on posts from the floor', '',
            'Components up, port edge (+X) toward the right wall, 40-pin header at the back. '
            'Placed at u %.1f, v %.1f (board origin, T frame); PCB from y %.1f to %.1f.' % (u0, v0, T.g(u0, v0, wp).y, T.g(u0, v0 + 55.88, wp).y), '',
            '### Stack-up (deck underside down, mm)', '', '| layer | thickness | w at its bottom |', '|---|---|---|']
@@ -1215,15 +1550,15 @@ def cm4_report(L):
                     ('CM4 module', C['cm4_t']), ('DF40HC(3.0) stack', C['cm4_stack'])):
         w -= d
         out.append('| %s | %.2f | %.2f |' % (name, d, w))
-    out += ['| PCB top = standoff end | | %.2f |' % wp,
-            '', '- **Carrier standoffs: 4 × M2.5 F-F %d mm** (stock), on the Pi-pattern holes, screws down through the deck.' % Q['standoff'],
+    out += ['| PCB top | | %.2f |' % wp,
+            '', '- **Carrier posts: 4, printed with the case bottom**, %.1f to %.1f mm tall, M2.5 insert on top, on the Pi-pattern holes. The board is screwed down from above before the deck goes on; nothing hangs from the deck.'
+            % tuple(f([(T.g(u_, v_, Q['w_post']).z - L['floor']) / math.cos(T.a) for u_, v_ in Q['holes']]) for f in (min, max)),
             '- 40-pin header (9.0) stays on: **%.1f mm** under the deck. HDMI0 6.0, KEY1 5.5, fan header 8.5 (assumed) are lower.' % Q['header_gap'],
             '- Bottom side: deepest part is the M.2 socket (6.7 below the PCB%s); lowest point z %.1f, floor %.2f: **%.1f mm** free below.'
             % (', SSD %s in the check' % P['cm4_m2'] if P['cm4_m2'] else ', no SSD', L.get('cm4_low_z', float('nan')), L['floor'],
                L.get('cm4_low_z', float('nan')) - L['floor']),
-            '- Daughterboard moved to x %.1f..%.1f, leaving %.1f for a right-angle USB-C plug; %.1f between the battery and it for the deck post.'
-            % (L['db_box'][0], L['db_box'][3], P['usbc_plug_ko'], L['db_post_room']),
-            '- The Pi\'s floor bosses are gone; its deck post moved in front of the carrier (%.1f mm between the carrier and the detour).' % Q['post_room'],
+            '- %.1f mm kept free left of the carrier for a right-angle USB-C plug.' % P['usbc_plug_ko'],
+            '- The Pi\'s deck post moved in front of the carrier (%.1f mm between the carrier and the detour).' % Q['post_room'],
             '', '### Right-side deck flange (one 90° bend down) and the USB HDMI Adapter', '',
             '| item | value |', '|---|---|',
             '| sheet | %.1f, inside bend radius %.1f, K %.2f, bend allowance %.2f |' % (t, Q['r'], P['k_factor'], Q['BA']),
@@ -1231,9 +1566,9 @@ def cm4_report(L):
             '| flat flange past the bend | %.1f |' % Q['flange_flat'],
             '| port cutouts -> bend tangent | %.1f (min 2 × t = %.1f) |' % (Q['cut_to_bend'], 2 * t),
             '| wall opening | flange length + 2 × %.1f, down to %.1f below the deck top |' % (P['slot_clear'], Q['flange_h'] + P['slot_clear']),
-            '| adapter (measured, %.1f × %.2f) | components up, PCB top %.1f below the deck (min %.1f for the cutouts), port edge %.2f inside the flange; no mounting holes: printed holder `hdmi_adapter_holder`, 2 × M2.5 inserts, screwed through the deck |'
+            '| adapter (measured, %.1f × %.2f) | components up, PCB top %.1f below the deck (min %.1f for the cutouts), port edge %.2f inside the flange; no mounting holes: clips into a platform on the case floor; the flange\'s port cutouts are open at the bottom and slide down over the ports |'
             % (ad['w'], ad['d'], Q['ad_drop'], Q['ad_drop_min'], P['ad_edge_gap']),
-            '', 'Flat pattern: `deck_plate.dxf` (cut outline on layer 0, bend centre line on `BEND_DOWN_90_R%.1f`, tangents on `BEND_TANGENTS`). Formed: `deck_plate.step`.' % Q['r'],
+            '', 'Flat pattern: `deck_plate.dxf` (cuts only, no bend lines). Bend down 90°, inside radius %.1f, centre line **%.1f mm in from the flange\'s outer edge** on the flat sheet. Formed: `deck_plate.step`.' % (Q['r'], Q['BA'] / 2 + Q['w_bt'] - Q['w_fb']),
             '', '### FFC runs (carrier -> adapter)', '', '| cable | connector mouth to mouth | sideways offset | shortest cable (+ 2 x %.0f inserted) |' % P['ffc_insert'], '|---|---|---|---|']
     for n, f in Q['ffc'].items():
         out.append('| %s | %.1f | %+.1f | %.1f |' % (n, f['run'], f['side'], f['need']))
@@ -1243,8 +1578,8 @@ def cm4_report(L):
                    % (n, f['length'], P['ffc_r'], f['r2'], L['deck']['w'][0] - f['low']))
     out += [
             '', '### Cable keep-outs (in the clash check)', '',
-            '- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) over the daughterboard to a right-angle USB-C plug.',
-            '- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2, to the daughterboard.',
+            '- `KEEPOUT_5v`: battery USB-A 1 (up-angle plug or pigtail) to a right-angle USB-C plug.',
+            '- `KEEPOUT_usb_kb`: pigtail from the desoldered USB-A pads, out of the bottom side between the M.2 socket and H2; from there to the keyboard is still open.',
             '- `KEEPOUT_usb_glider`: same pads, back to the deck edge toward the hinge (the lid cabling is still on hold).']
     return out
 
@@ -1269,6 +1604,18 @@ def write_report(L):
               % ((L.get('n_deck_screws', 0),) + L['P']['insert_m25'] + L['P']['insert_m2'])]
     if 'cm4' in L:
         lines += cm4_report(L)
+    if 'lp' in L:
+        P, Q = L['P'], L['lp']; o = lightpipe_comb_outline(L)
+        lines += ['', '## Battery light pipe (LED position from a photo; the first comb fitted over the real LEDs)', '',
+                  '- LEDs: %d, %.1f apart, row centred at board x %.1f, y %.1f, running front to back at the front right corner of the board.'
+                  % ((P['lp_n'], P['lp_pitch']) + tuple(P['lp_led'])),
+                  '- Deck slot %.1f x %.1f, corners R%.1f, centred at u %.1f, v %.1f.' % (tuple(P['lp_slot']) + (Q['u'], Q['v'])),
+                  '- Comb: `lightpipe_comb.dxf`, %.1f mm clear acrylic, %.1f x %.1f; feet %.1f above the battery PCB, %.1f wide with %.1f between them.'
+                  % (P['lp_t'], max(p[0] for p in o) - min(p[0] for p in o), max(p[1] for p in o) - min(p[1] for p in o), P['lp_led_gap'], P['lp_foot'], P['lp_pitch'] - P['lp_foot']),
+                  '- The comb\'s DXF and SVG are drawn %.2f larger all round, for a %.2f mm laser kerf. Cut on the line.' % (P['lp_kerf'] / 2, P['lp_kerf']),
+                  '- Holder: `lightpipe_holder.stl`, already lying the way it prints. The flange needs support under that side.']
+    if 'pb' in L:
+        lines += power_pipe.report(L)
     lines += ['', '## Width room (mm that could come out, per constraint)', '']
     lines += ['- %s: %.1f' % kv for kv in L.get('width_room', {}).items()]
     lines += ['- **taken: %.1f** (most %.1f)' % (L['squeeze'], L.get('width_room_max', 0))]
